@@ -1,0 +1,10 @@
+# LaTeX build artifacts
+*.aux
+*.log
+*.out
+*.toc
+*.synctex.gz
+*-tmp.*
+
+# Third-party paper (not redistributable; see README)
+implementaion of duan et all.pdf

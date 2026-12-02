@@ -1,0 +1,129 @@
+\chapter{ارزیابی}
+\label{ch:evaluation}
+
+\section{مقدمهٔ فصل}
+این فصل ارزیابی تجربی پیاده‌سازیٔ \lr{BMSSP} را آغاز می‌کند. پس از تکمیل فصل موازی‌سازی،
+بخش‌های \ref{sec:eval-parallel-plan} و \ref{sec:eval-parallel-results} برای نسخهٔ موازی تکمیل می‌شوند.
+
+\section{اهداف اندازه‌گیری}
+\begin{enumerate}
+  \item مقایسهٔ زمان اجرای \lr{BMSSP} و دایکسترا روی گراف‌های با $n$ و $m$ متغیر.
+  \item برآورد نسبت ثابت‌های عملی $c_2/c_1$ و مقایسه با آستانهٔ نظری $\approx 3.5$.
+  \item بررسی رفتار حافظه‌محور: خطاهای حافظهٔ نهان، حجم خواندن \lr{DRAM} (\lr{perf}/\lr{VTune}).
+  \item صحت‌سنجی: تطابق فاصله‌ها با دایکسترا روی مجموعهٔ تست.
+\end{enumerate}
+
+\section{محیط آزمایش}
+\textit{[پس از نهایی شدن سخت‌افزار و نرم‌افزار تکمیل شود.]}
+
+\begin{table}[htbp]
+  \centering
+  \caption{قالب مشخصات محیط آزمایش (تکمیل شود)}
+  \label{tab:env}
+  \begin{tabular}{ll}
+    \toprule
+    مورد & مقدار \\
+    \midrule
+    پردازنده & \lr{[...]} \\
+    حافظه اصلی & \lr{[...]} \\
+    سیستم‌عامل & \lr{[...]} \\
+    کامپایلر / زمان اجرا & \lr{[...]} \\
+    نسخهٔ پیاده‌سازی & \lr{[commit/tag]} \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\section{مجموعه داده و تولید گراف}
+\subsection{گراف‌های مصنوعی}
+\begin{itemize}
+  \item \textbf{تُنُک:} $m = c n$ با $c$ ثابت کوچک (مثلاً $2$ تا $10$).
+  \item \textbf{تقریباً خطی:} نزدیک به درخت یا مسیر برای دیباگ.
+  \item \textbf{تصادفی:} مدل \lr{Erdős--Rényi} یا \lr{Barabási--Albert} با Seed ثابت برای تکرارپذیری.
+\end{itemize}
+
+\subsection{گراف‌های مرجع}
+در صورت امکان، زیرمجموعه‌ای از شبکه‌های واقعی (فایل‌های \lr{DIMACS}، \lr{SNAP}) با فیلتر اندازه.
+
+\subsection{پارامترهای آزمایش}
+برای هر نقطهٔ $(n, \text{نوع گراف})$:
+\begin{itemize}
+  \item حداقل $k$ بار اجرا (مثلاً $k \ge 5$) و گزارش میانه و انحراف معیار.
+  \item گرم‌کردن (\lr{warm-up}) یک‌بار پیش از اندازه‌گیری.
+  \item مبدأ تصادفی یا ثابت — در گزارش نهایی یکسان‌سازی شود.
+\end{itemize}
+
+\section{معیارها و روش تحلیل}
+\subsection{زمان اجرای دیوار-ساعت}
+زمان کل برای ساخت گراف در حافظه (در صورت نیاز جدا) و فقط فاز \lr{SSSP}.
+
+\subsection{نسبت ثابت‌ها}
+با فرض $T_{\text{BMSSP}} \approx c_2 \cdot f(n,m)$ و $T_{\text{Dijkstra}} \approx c_1 \cdot g(n,m)$،
+روی گراف تُنُک و $n$های بزرگ‌تر:
+\[
+  \frac{c_2}{c_1} \approx \frac{T_{\text{BMSSP}} / (n \log^{2/3} n)}{T_{\text{Dijkstra}} / (n \log n)}.
+\]
+\textit{[منحنی‌های برازش پس از جمع‌آوری داده.]}
+
+\subsection{معیارهای حافظه}
+پیشنهاد اندازه‌گیری با \lr{perf stat}:
+\begin{itemize}
+  \item \lr{LLC-load-misses}
+  \item \lr{cache-references} / \lr{cache-misses}
+  \item (در صورت امکان) \lr{MEM\_LOAD\_RETIRED} یا معادل
+\end{itemize}
+فرضیه: با عبور $n$ از ظرفیت \lr{L3}، $c_2/c_1$ اندازه‌گیری‌شده افزایش یابد (مطابق تحلیل پهنای باند در پیشینه).
+
+\section{طراح آزمایش اولیه}
+جدول~\ref{tab:eval-plan} برنامهٔ اولیهٔ اجراها را خلاصه می‌کند.
+
+\begin{table}[htbp]
+  \centering
+  \caption{برنامهٔ اولیهٔ آزمایش‌ها (نسخهٔ ترتیبی)}
+  \label{tab:eval-plan}
+  \begin{tabular}{clcc}
+    \toprule
+    شناسه & نوع & بازهٔ $n$ & یادداشت \\
+    \midrule
+    E1 & مسیر / خطی & $10^2$ -- $10^5$ & صحت و سربرگ \\
+    E2 & تُنُک تصادفی & $10^4$ -- $10^8$ & مقایسهٔ اصلی \\
+    E3 & چگالی بالا & $n$ ثابت، $m$ متغیر & مرز برتری \\
+    E4 & پروفایل حافظه & زیرمجموعهٔ E2 & \lr{perf} \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\section{نتایج}
+\textit{[پس از اجرای آزمایش‌ها: جداول زمان، نمودار $T$ بر حسب $n$، نمودار $c_2/c_1$.]}
+
+\begin{figure}[htbp]
+  \centering
+  \fbox{\parbox{0.85\linewidth}{\centering\vspace{1.5cm}
+    محل نمودار مقایسهٔ زمان اجرا: \lr{BMSSP} در برابر دایکسترا\vspace{1.5cm}
+  }}
+  \caption{مقایسهٔ زمان اجرا (جای‌نگهدار)}
+  \label{fig:runtime-placeholder}
+\end{figure}
+
+\section{ارزیابی نسخهٔ موازی}
+\label{sec:eval-parallel-plan}
+\textit{[پس از فصل~\ref{ch:parallel}: تعریف معیارهای speedup و efficiency،
+تعداد هسته‌ها، مقایسه با دایکسترای موازی در صورت وجود.]}
+
+\subsection{نتایج موازی}
+\label{sec:eval-parallel-results}
+\textit{[جدول speedup، گلوگاه \lr{Amdahl}، نمودار هسته در برابر زمان.]}
+
+\section{بحث}
+نتایج با آستانهٔ $n_0 = 2^{(c_2/c_1)^3}$ و محدودیت‌های عملی گراف‌های واقعی ($n \lesssim 10^{13}$)
+تفسیر می‌شوند. اگر $c_2/c_1 > 3.5$ در عمل مشاهده شود، برتری \lr{BMSSP} در مقیاس قابل دسترس بعید است
+مگر بهینه‌سازی ساختاری (فصل‌های قبل) ثابت‌ها را کاهش دهد.
+
+\section{تهدیدهای اعتبار}
+\begin{itemize}
+  \item بهینه‌سازی کامپایل متفاوت بین دو پیاده‌سازی.
+  \item عدم یکسان بودن ساخت گراف (مثلاً تبدیل درجهٔ ثابت در \lr{BMSSP}).
+  \item واریانس بالا در اجراهای کوتاه — نیاز به تکرار کافی.
+\end{itemize}
+
+\section{جمع‌بندی فصل}
+این فصل چارچوب ارزیابی را estable کرد؛ داده‌ها و نمودارها با پیشرفت پیاده‌سازی و موازی‌سازی پر می‌شوند.

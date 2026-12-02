@@ -1,0 +1,100 @@
+% !TEX TS-program = xelatex
+% کامپایل: xelatex main.tex (دو بار برای فهرست و ارجاعات)
+\documentclass[12pt,a4paper]{report}
+
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{geometry}
+\geometry{margin=2.8cm}
+\usepackage{hyperref}
+\hypersetup{colorlinks=true, linkcolor=blue, citecolor=blue, urlcolor=blue}
+\usepackage{listings}
+\usepackage{xcolor}
+\usepackage{xepersian}
+
+\settextfont{XB Niloofar}
+\setlatintextfont{Times New Roman}
+
+\lstset{
+  basicstyle=\ttfamily\small,
+  breaklines=true,
+  frame=single,
+  numbers=left,
+  numberstyle=\tiny,
+  keywordstyle=\color{blue},
+  commentstyle=\color{gray},
+}
+
+% وضعیت تکمیل فصل‌ها (برای یادآوری در حاشیه نویس)
+\newcommand{\chapterstatus}[1]{\textit{\small [وضعیت: #1]}}
+
+\title{%
+  پیاده‌سازی، مصورسازی و ارزیابی الگوریتم \lr{BMSSP}\\%
+  برای کوتاه‌ترین مسیر تک‌مبدأ در گراف‌های جهت‌دار%
+}
+\author{نام نویسنده \\ \lr{[دانشگاه / رشته]}}
+\date{\today}
+
+\begin{document}
+
+\pagenumbering{alph}
+\maketitle
+
+\begin{abstract}
+این پایان‌نامه به بررسی الگوریتم \lr{BMSSP} (\lr{Breaking the Sorting Barrier for Single-Source Shortest Paths})
+مبتنی بر کار \lr{Duan} و همکاران می‌پردازد. اهداف شامل پیاده‌سازی عملی، مصورسازی فرایند الگوریتم،
+ارزیابی تجربی در مقایسه با الگوریتم دایکسترا، و در مرحلهٔ بعد موازی‌سازی و سنجش نسخهٔ موازی است.
+\textit{[چکیده پس از تکمیل فصل ارزیابی به‌روزرسانی شود.]}
+\end{abstract}
+
+\tableofcontents
+\listoffigures
+\listoftables
+\clearpage
+
+\pagenumbering{arabic}
+
+\include{chapters/01-intro}
+\include{chapters/02-background}
+\include{chapters/03-bmssp}
+\include{chapters/04-visualization}
+\include{chapters/05-parallel}
+\include{chapters/06-evaluation}
+\include{chapters/07-conclusion}
+
+\appendix
+\chapter{پیوست‌ها}
+\label{app:appendices}
+\textit{[پیوست‌ها: کدهای نمونه، جداول تکمیلی، و تنظیمات آزمایش — در صورت نیاز اضافه شوند.]}
+
+\bibliographystyle{plain}
+\cleardoublepage
+\chapter*{منابع}
+\phantomsection
+\addcontentsline{toc}{chapter}{منابع}
+\begingroup
+\makeatletter
+\let\@schapter\@gobble
+\makeatother
+\begin{thebibliography}{99}
+
+\bibitem{duan2025}
+R.~Duan, R.~Williams, C.~Wu, and T.~Yan.
+\newblock Breaking the sorting barrier for directed single-source shortest paths.
+\newblock \emph{arXiv:2504.17033}, 2025.
+
+\bibitem{castro2025}
+L.~Castro, T.~Clementino, and R.~de~Freitas.
+\newblock Implementation and brief experimental analysis of the Duan et al.\ (2025) algorithm for single-source shortest paths.
+\newblock \emph{arXiv:2511.03007}, 2025.
+
+\bibitem{dijkstra1959}
+E.~W.~Dijkstra.
+\newblock A note on two problems in connexion with graphs.
+\newblock \emph{Numerische Mathematik}, 1(1):269--271, 1959.
+
+\end{thebibliography}
+\endgroup
+
+\end{document}

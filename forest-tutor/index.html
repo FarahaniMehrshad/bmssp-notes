@@ -1,0 +1,1534 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>FindPivots Forest — Interactive Tutor</title>
+  <style>
+    :root {
+      --bg: #0f1419;
+      --panel: #1a2332;
+      --border: #2d3a4f;
+      --text: #e7ecf3;
+      --muted: #9aa8bc;
+      --accent: #5b9fd4;
+      --accent-dim: #3d6f99;
+      --ok: #3dba7a;
+      --bad: #e06c75;
+      --warn: #e6b84a;
+      --s-set: #c678dd;
+      --w-set: #61afef;
+      --pivot: #e5c07b;
+      --forest: #98c379;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Segoe UI", system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    header {
+      padding: 1.25rem 1.5rem;
+      border-bottom: 1px solid var(--border);
+      background: var(--panel);
+    }
+    header h1 { margin: 0 0 0.35rem; font-size: 1.35rem; font-weight: 600; }
+    header p { margin: 0; color: var(--muted); font-size: 0.95rem; max-width: 52rem; }
+    nav.tabs {
+      display: flex;
+      gap: 0.5rem;
+      padding: 0.75rem 1.5rem;
+      border-bottom: 1px solid var(--border);
+      flex-wrap: wrap;
+    }
+    nav.tabs button {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--muted);
+      padding: 0.45rem 1rem;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 0.9rem;
+    }
+    nav.tabs button.active {
+      background: var(--accent-dim);
+      border-color: var(--accent);
+      color: #fff;
+    }
+    main { padding: 1.25rem 1.5rem 2.5rem; max-width: 1100px; }
+    .panel {
+      display: none;
+      animation: fade 0.25s ease;
+    }
+    .panel.active { display: block; }
+    @keyframes fade { from { opacity: 0; } to { opacity: 1; } }
+    .lesson-step {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1.25rem 1.35rem;
+      margin-bottom: 1rem;
+    }
+    .lesson-step h2 { margin: 0 0 0.75rem; font-size: 1.1rem; color: var(--accent); }
+    .lesson-step code {
+      background: #0d1117;
+      padding: 0.12rem 0.35rem;
+      border-radius: 4px;
+      font-size: 0.88em;
+    }
+    .lesson-nav {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 1rem;
+    }
+    .lesson-nav button {
+      background: var(--accent-dim);
+      border: none;
+      color: #fff;
+      padding: 0.5rem 1.1rem;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+    .lesson-nav button:disabled { opacity: 0.4; cursor: not-allowed; }
+    .layout {
+      display: grid;
+      grid-template-columns: 1fr 320px;
+      gap: 1.25rem;
+      align-items: start;
+    }
+    @media (max-width: 900px) {
+      .layout { grid-template-columns: 1fr; }
+    }
+    .graph-wrap {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 0.5rem;
+      min-height: 420px;
+    }
+    svg.graph {
+      width: 100%;
+      height: 400px;
+      display: block;
+    }
+    .side {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1rem 1.1rem;
+      font-size: 0.92rem;
+    }
+    .side h3 { margin: 0 0 0.6rem; font-size: 1rem; }
+    .side ul { margin: 0.4rem 0; padding-left: 1.2rem; color: var(--muted); }
+    .badge-row { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0.5rem 0; }
+    .badge {
+      font-size: 0.78rem;
+      padding: 0.2rem 0.5rem;
+      border-radius: 4px;
+      border: 1px solid var(--border);
+    }
+    .badge.s { border-color: var(--s-set); color: var(--s-set); }
+    .badge.w { border-color: var(--w-set); color: var(--w-set); }
+    .badge.p { border-color: var(--pivot); color: var(--pivot); }
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      margin: 1rem 0;
+      align-items: center;
+    }
+  .controls select, .controls button {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 0.45rem 0.75rem;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+    .controls button.primary { background: var(--accent-dim); border-color: var(--accent); }
+    .feedback {
+      margin-top: 1rem;
+      padding: 0.75rem 1rem;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      display: none;
+    }
+    .feedback.show { display: block; }
+    .feedback.ok { border-color: var(--ok); background: rgba(61, 186, 122, 0.12); }
+    .feedback.partial { border-color: var(--warn); background: rgba(230, 184, 74, 0.1); }
+    .feedback.bad { border-color: var(--bad); background: rgba(224, 108, 117, 0.1); }
+    .hint { color: var(--muted); font-size: 0.88rem; margin-top: 0.75rem; }
+    .dist-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.85rem;
+      margin-top: 0.5rem;
+    }
+    .dist-table th, .dist-table td {
+      border: 1px solid var(--border);
+      padding: 0.35rem 0.5rem;
+      text-align: center;
+    }
+    .dist-table th { color: var(--muted); font-weight: 500; }
+    .edge-list {
+      max-height: 140px;
+      overflow-y: auto;
+      font-size: 0.82rem;
+      color: var(--muted);
+      margin-top: 0.5rem;
+    }
+    .legend { font-size: 0.82rem; color: var(--muted); margin-top: 0.75rem; }
+    .legend span { margin-right: 0.75rem; }
+    .swatch { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 0.25rem; vertical-align: middle; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>FindPivots: building the forest <code>F</code></h1>
+    <p>
+      Step through Duan et al. (2025) Algorithm&nbsp;1: <code>k</code> relaxation rounds, then
+      <code>F = { (u,v) ∈ E : u,v ∈ W, d̂[v] = d̂[u] + w<sub>uv</sub> }</code>, then pivots
+      <code>P ⊆ S</code> = roots in <code>S</code> whose tree in <code>F</code> has ≥ <code>k</code> vertices.
+    </p>
+  </header>
+
+  <nav class="tabs" role="tablist">
+    <button type="button" class="tab active" data-tab="learn">1 — Learn</button>
+    <button type="button" class="tab" data-tab="simulate">2 — Watch simulation</button>
+    <button type="button" class="tab" data-tab="practice">3 — You build it</button>
+  </nav>
+
+  <main>
+    <section id="panel-learn" class="panel active" aria-labelledby="learn">
+      <div id="lesson-container"></div>
+      <div class="lesson-nav">
+        <button type="button" id="lesson-prev" disabled>← Previous</button>
+        <span id="lesson-indicator" style="color: var(--muted); font-size: 0.9rem;">Step 1 of 5</span>
+        <button type="button" id="lesson-next">Next →</button>
+      </div>
+    </section>
+
+    <section id="panel-simulate" class="panel">
+      <div class="controls">
+        <label>Example:
+          <select id="sim-example"></select>
+        </label>
+        <button type="button" class="primary" id="sim-reset">Reset</button>
+        <button type="button" id="sim-step">One relaxation round</button>
+        <button type="button" id="sim-finish">Run remaining rounds + build F</button>
+      </div>
+      <div class="layout">
+        <div class="graph-wrap"><svg id="sim-svg" class="graph"></svg></div>
+        <aside class="side">
+          <h3>Simulation state</h3>
+          <p id="sim-status" class="hint">Round 0 — <code>W = S</code></p>
+          <div class="badge-row">
+            <span class="badge s">S = sources</span>
+            <span class="badge w">W = visited</span>
+          </div>
+          <table class="dist-table" id="sim-dists"></table>
+          <p class="legend"><span><i class="swatch" style="background:var(--forest)"></i>tight edge in F</span></p>
+        </aside>
+      </div>
+    </section>
+
+    <section id="panel-practice" class="panel">
+      <p class="hint" style="margin-top:0;margin-bottom:1rem;">
+        After <code>k</code> rounds, <code>d̂</code> is fixed in the table. Click <strong>any</strong> directed edge to build your
+        forest <code>F</code>, and <strong>any</strong> vertex for your pivot set <code>P</code>. Nothing is blocked while you work —
+        press <strong>Check my answer</strong> to see what is wrong (non-tight edges, vertices not in <code>W</code>, pivots outside
+        <code>S</code>, etc.).
+      </p>
+      <div class="controls">
+        <label>Exercise:
+          <select id="prac-example"></select>
+        </label>
+        <button type="button" id="prac-hint">Hint: show valid tight edges</button>
+        <button type="button" class="primary" id="prac-check">Check my answer</button>
+        <button type="button" id="prac-reveal">Show solution</button>
+      </div>
+      <div class="layout">
+        <div class="graph-wrap"><svg id="prac-svg" class="graph"></svg></div>
+        <aside class="side">
+          <h3>Your sets</h3>
+          <p><strong>F</strong> (<span id="prac-f-count">0</span> edges): <span id="prac-f-list" class="edge-list"></span></p>
+          <p><strong>P</strong>: <span id="prac-p-list">—</span></p>
+          <div id="prac-feedback" class="feedback"></div>
+          <h3 style="margin-top:1rem;">Reference values</h3>
+          <p class="hint">k = <span id="prac-k"></span>, |S| = <span id="prac-s-size"></span></p>
+          <table class="dist-table" id="prac-dists"></table>
+        </aside>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const INF = 1e15;
+
+    const LESSONS = [
+      {
+        title: "Why a forest appears at all",
+        body: `
+          <p><strong>FindPivots</strong> runs <code>k</code> Bellman–Ford-style rounds from the source set <code>S</code>.
+          Every vertex ever touched goes into <code>W</code>.</p>
+          <p>After those rounds, the algorithm does <em>not</em> need the full shortest-path tree. It only needs a
+          <strong>forest</strong> <code>F</code> of <em>tight</em> edges: edges that lie on the current estimated
+          shortest paths among vertices in <code>W</code>.</p>
+          <p>Think of <code>F</code> as “who is the parent on the current best path?” for vertices discovered during
+          relaxation — but only for edges that are still tight after round <code>k</code>.</p>`
+      },
+      {
+        title: "The definition (Algorithm 1, line 17)",
+        body: `
+          <pre style="background:#0d1117;padding:0.75rem;border-radius:6px;overflow:auto;font-size:0.85rem;">
+F ← { (u,v) ∈ E : u,v ∈ W and d̂[v] = d̂[u] + w_uv }</pre>
+          <ul>
+            <li>Both endpoints must be in <code>W</code> (discovered during FindPivots).</li>
+            <li>The edge must be <strong>tight</strong>: the relaxation equality holds (not just ≤).</li>
+            <li>Under distinct-path lengths, <code>F</code> is a <strong>directed forest</strong>: each non-root has at most one tight parent.</li>
+          </ul>`
+      },
+      {
+        title: "Roots live in S",
+        body: `
+          <p>Each tree in <code>F</code> is rooted at some vertex <code>y ∈ S</code> that was already <em>complete</em>
+          before FindPivots started. That is the first source on the true shortest path into the tree.</p>
+          <p>Castro et al. track roots without building <code>F</code> explicitly: on relax <code>(u,v)</code>,
+          set <code>root[v] ← root[u]</code> (with <code>root[s]=s</code> for <code>s∈S</code>). The forest is implicit.</p>
+          <p>In this tutor you will build <code>F</code> explicitly so the picture matches the paper.</p>`
+      },
+      {
+        title: "How pivots P are chosen (line 18)",
+        body: `
+          <pre style="background:#0d1117;padding:0.75rem;border-radius:6px;font-size:0.85rem;">
+P ← { u ∈ S : u is a root of a tree in F with ≥ k vertices in W }</pre>
+          <p>If the true shortest path from <code>y∈S</code> to <code>x</code> uses ≤ <code>k−1</code> “middle” edges
+          inside the barrier, then <code>k</code> relaxations already settled <code>x</code> — no pivot needed for that branch.</p>
+          <p>If the tree under <code>y</code> has at least <code>k</code> vertices in <code>W</code>, then <code>y</code> stays
+          a <strong>pivot</strong> for deeper recursion. Count vertices in the entire rooted tree (including <code>y</code>).</p>`
+      },
+      {
+        title: "Ready to practice",
+        body: `
+          <p>Use <strong>Watch simulation</strong> to see rounds and <code>F</code> appear on small graphs.</p>
+          <p>Use <strong>You build it</strong> to pick edges and pivots yourself; the checker compares your
+          <code>F</code> and <code>P</code> to the canonical answer.</p>
+          <p>In <strong>You build it</strong>, you may select any edges and vertices; feedback appears when you click <strong>Check my answer</strong>.</p>`
+      }
+    ];
+
+    /** @typedef {{ id:string, name:string, k:number, S:string[], nodes:{id:string,x:number,y:number,label?:string}[], edges:{u:string,v:string,w:number}[], initialD?:Record<string,number> }} Example */
+
+    /** @type {Example[]} */
+    const EXAMPLES = [
+      {
+        id: "chain",
+        name: "Chain (k=2, single source)",
+        k: 2,
+        S: ["s"],
+        nodes: [
+          { id: "s", x: 80, y: 180 },
+          { id: "a", x: 200, y: 180 },
+          { id: "b", x: 320, y: 180 },
+          { id: "c", x: 440, y: 180 },
+          { id: "d", x: 560, y: 120 },
+          { id: "e", x: 560, y: 240 }
+        ],
+        edges: [
+          { u: "s", v: "a", w: 1 },
+          { u: "a", v: "b", w: 1 },
+          { u: "b", v: "c", w: 1 },
+          { u: "c", v: "d", w: 1 },
+          { u: "c", v: "e", w: 3 }
+        ],
+        initialD: { s: 0 }
+      },
+      {
+        id: "fork",
+        name: "Fork (k=2, big side needs pivot)",
+        k: 2,
+        S: ["s"],
+        nodes: [
+          { id: "s", x: 100, y: 180 },
+          { id: "a", x: 220, y: 100 },
+          { id: "b", x: 220, y: 260 },
+          { id: "c", x: 340, y: 100 },
+          { id: "d", x: 340, y: 180 },
+          { id: "e", x: 340, y: 260 },
+          { id: "f", x: 460, y: 100 }
+        ],
+        edges: [
+          { u: "s", v: "a", w: 1 },
+          { u: "s", v: "b", w: 1 },
+          { u: "a", v: "c", w: 1 },
+          { u: "a", v: "d", w: 4 },
+          { u: "b", v: "e", w: 1 },
+          { u: "c", v: "f", w: 1 }
+        ],
+        initialD: { s: 0 }
+      },
+      {
+        id: "two-sources",
+        name: "Two sources in S (k=2)",
+        k: 2,
+        S: ["s", "t"],
+        nodes: [
+          { id: "s", x: 100, y: 120 },
+          { id: "t", x: 100, y: 240 },
+          { id: "a", x: 240, y: 120 },
+          { id: "b", x: 240, y: 240 },
+          { id: "c", x: 380, y: 180 },
+          { id: "d", x: 520, y: 120 },
+          { id: "e", x: 520, y: 240 }
+        ],
+        edges: [
+          { u: "s", v: "a", w: 2 },
+          { u: "t", v: "b", w: 1 },
+          { u: "a", v: "c", w: 1 },
+          { u: "b", v: "c", w: 1 },
+          { u: "c", v: "d", w: 1 },
+          { u: "c", v: "e", w: 1 }
+        ],
+        initialD: { s: 0, t: 0 }
+      },
+      {
+        id: "diamond-detour",
+        name: "Diamond + non-tight detour (k=2)",
+        k: 2,
+        S: ["s"],
+        nodes: [
+          { id: "s", x: 70, y: 180 },
+          { id: "a", x: 170, y: 100 },
+          { id: "b", x: 170, y: 260 },
+          { id: "c", x: 300, y: 180 },
+          { id: "d", x: 430, y: 100 },
+          { id: "e", x: 430, y: 260 }
+        ],
+        edges: [
+          { u: "s", v: "a", w: 1 },
+          { u: "s", v: "b", w: 1 },
+          { u: "a", v: "c", w: 2 },
+          { u: "b", v: "c", w: 1 },
+          { u: "c", v: "d", w: 1 },
+          { u: "c", v: "e", w: 3 }
+        ],
+        initialD: { s: 0 }
+      },
+      {
+        id: "twin-pillars",
+        name: "Twin pillars — two pivots (k=2)",
+        k: 2,
+        S: ["s", "t"],
+        nodes: [
+          { id: "s", x: 70, y: 90 },
+          { id: "a1", x: 170, y: 90 },
+          { id: "a2", x: 270, y: 90 },
+          { id: "a3", x: 370, y: 90 },
+          { id: "t", x: 70, y: 270 },
+          { id: "b1", x: 170, y: 270 },
+          { id: "b2", x: 270, y: 270 },
+          { id: "b3", x: 370, y: 270 }
+        ],
+        edges: [
+          { u: "s", v: "a1", w: 1 },
+          { u: "a1", v: "a2", w: 1 },
+          { u: "a2", v: "a3", w: 1 },
+          { u: "t", v: "b1", w: 1 },
+          { u: "b1", v: "b2", w: 1 },
+          { u: "b2", v: "b3", w: 1 }
+        ],
+        initialD: { s: 0, t: 0 }
+      },
+      {
+        id: "chain-branch",
+        name: "Long chain + side branch (k=3)",
+        k: 3,
+        S: ["s"],
+        nodes: [
+          { id: "s", x: 60, y: 180 },
+          { id: "n1", x: 130, y: 180 },
+          { id: "n2", x: 200, y: 180 },
+          { id: "n3", x: 270, y: 180 },
+          { id: "n4", x: 340, y: 180 },
+          { id: "n5", x: 410, y: 180 },
+          { id: "n6", x: 480, y: 180 },
+          { id: "x", x: 270, y: 280 }
+        ],
+        edges: [
+          { u: "s", v: "n1", w: 1 },
+          { u: "n1", v: "n2", w: 1 },
+          { u: "n2", v: "n3", w: 1 },
+          { u: "n3", v: "n4", w: 1 },
+          { u: "n4", v: "n5", w: 1 },
+          { u: "n5", v: "n6", w: 1 },
+          { u: "n2", v: "x", w: 1 }
+        ],
+        initialD: { s: 0 }
+      },
+      {
+        id: "binary-bush",
+        name: "Binary bush — wide forest (k=3)",
+        k: 3,
+        S: ["s"],
+        nodes: [
+          { id: "s", x: 80, y: 180 },
+          { id: "a", x: 170, y: 110 },
+          { id: "b", x: 170, y: 250 },
+          { id: "c", x: 270, y: 80 },
+          { id: "d", x: 270, y: 140 },
+          { id: "e", x: 270, y: 220 },
+          { id: "f", x: 270, y: 280 },
+          { id: "g", x: 380, y: 60 },
+          { id: "h", x: 380, y: 160 }
+        ],
+        edges: [
+          { u: "s", v: "a", w: 1 },
+          { u: "s", v: "b", w: 1 },
+          { u: "a", v: "c", w: 1 },
+          { u: "a", v: "d", w: 1 },
+          { u: "b", v: "e", w: 1 },
+          { u: "b", v: "f", w: 1 },
+          { u: "c", v: "g", w: 1 },
+          { u: "d", v: "h", w: 1 }
+        ],
+        initialD: { s: 0 }
+      },
+      {
+        id: "highway-vs-scenic",
+        name: "Highway vs scenic route (k=3)",
+        k: 3,
+        S: ["s"],
+        nodes: [
+          { id: "s", x: 60, y: 160 },
+          { id: "a", x: 140, y: 160 },
+          { id: "b", x: 220, y: 160 },
+          { id: "c", x: 300, y: 160 },
+          { id: "d", x: 380, y: 160 },
+          { id: "e", x: 460, y: 160 },
+          { id: "f", x: 540, y: 160 },
+          { id: "alt1", x: 140, y: 270 },
+          { id: "alt2", x: 300, y: 270 }
+        ],
+        edges: [
+          { u: "s", v: "a", w: 1 },
+          { u: "a", v: "b", w: 1 },
+          { u: "b", v: "c", w: 1 },
+          { u: "c", v: "d", w: 1 },
+          { u: "d", v: "e", w: 1 },
+          { u: "e", v: "f", w: 1 },
+          { u: "s", v: "alt1", w: 3 },
+          { u: "alt1", v: "alt2", w: 3 },
+          { u: "alt2", v: "f", w: 3 }
+        ],
+        initialD: { s: 0 }
+      },
+      {
+        id: "asymmetric-sources",
+        name: "Asymmetric sources — uneven growth (k=2)",
+        k: 2,
+        S: ["s", "t"],
+        nodes: [
+          { id: "s", x: 80, y: 100 },
+          { id: "t", x: 80, y: 260 },
+          { id: "a", x: 200, y: 100 },
+          { id: "b", x: 200, y: 260 },
+          { id: "c", x: 320, y: 180 },
+          { id: "d", x: 440, y: 140 },
+          { id: "e", x: 440, y: 220 }
+        ],
+        edges: [
+          { u: "t", v: "b", w: 1 },
+          { u: "b", v: "c", w: 1 },
+          { u: "c", v: "d", w: 1 },
+          { u: "c", v: "e", w: 1 },
+          { u: "s", v: "a", w: 2 },
+          { u: "a", v: "c", w: 5 }
+        ],
+        initialD: { s: 0, t: 0 }
+      },
+      {
+        id: "layer4",
+        name: "Deep line — k=4 but still short frontiers (k=4)",
+        k: 4,
+        S: ["s"],
+        nodes: [
+          { id: "s", x: 55, y: 180 },
+          { id: "v1", x: 115, y: 180 },
+          { id: "v2", x: 175, y: 180 },
+          { id: "v3", x: 235, y: 180 },
+          { id: "v4", x: 295, y: 180 },
+          { id: "v5", x: 355, y: 180 },
+          { id: "v6", x: 415, y: 180 },
+          { id: "v7", x: 475, y: 180 },
+          { id: "v8", x: 535, y: 180 }
+        ],
+        edges: [
+          { u: "s", v: "v1", w: 1 },
+          { u: "v1", v: "v2", w: 1 },
+          { u: "v2", v: "v3", w: 1 },
+          { u: "v3", v: "v4", w: 1 },
+          { u: "v4", v: "v5", w: 1 },
+          { u: "v5", v: "v6", w: 1 },
+          { u: "v6", v: "v7", w: 1 },
+          { u: "v7", v: "v8", w: 1 }
+        ],
+        initialD: { s: 0 }
+      },
+      {
+        id: "octopus",
+        name: "Octopus — 4 arms, trap edge (k=3)",
+        k: 3,
+        S: ["s"],
+        nodes: [
+          { id: "s", x: 70, y: 200 },
+          { id: "trap", x: 280, y: 45 },
+          { id: "a1", x: 175, y: 70 },
+          { id: "a2", x: 175, y: 135 },
+          { id: "a3", x: 175, y: 200 },
+          { id: "a4", x: 175, y: 265 },
+          { id: "b1", x: 305, y: 70 },
+          { id: "b2", x: 305, y: 135 },
+          { id: "b3", x: 305, y: 200 },
+          { id: "b4", x: 305, y: 265 },
+          { id: "c1", x: 455, y: 70 },
+          { id: "c2", x: 455, y: 135 },
+          { id: "c3", x: 455, y: 200 },
+          { id: "c4", x: 455, y: 265 }
+        ],
+        edges: [
+          { u: "s", v: "a1", w: 1 },
+          { u: "s", v: "a2", w: 1 },
+          { u: "s", v: "a3", w: 1 },
+          { u: "s", v: "a4", w: 1 },
+          { u: "a1", v: "b1", w: 1 },
+          { u: "a2", v: "b2", w: 1 },
+          { u: "a3", v: "b3", w: 1 },
+          { u: "a4", v: "b4", w: 1 },
+          { u: "b1", v: "c1", w: 1 },
+          { u: "b2", v: "c2", w: 1 },
+          { u: "b3", v: "c3", w: 1 },
+          { u: "b4", v: "c4", w: 1 },
+          { u: "s", v: "trap", w: 9 },
+          { u: "trap", v: "c1", w: 1 }
+        ],
+        initialD: { s: 0 }
+      },
+      {
+        id: "triple-campaign",
+        name: "Triple sources → one hub (k=3)",
+        k: 3,
+        S: ["p", "q", "r"],
+        nodes: [
+          { id: "p", x: 55, y: 85 },
+          { id: "p1", x: 145, y: 85 },
+          { id: "p2", x: 235, y: 85 },
+          { id: "p3", x: 325, y: 85 },
+          { id: "q", x: 55, y: 200 },
+          { id: "q1", x: 145, y: 200 },
+          { id: "q2", x: 235, y: 200 },
+          { id: "q3", x: 325, y: 200 },
+          { id: "r", x: 55, y: 315 },
+          { id: "r1", x: 145, y: 315 },
+          { id: "r2", x: 235, y: 315 },
+          { id: "r3", x: 325, y: 315 },
+          { id: "hub", x: 480, y: 200 }
+        ],
+        edges: [
+          { u: "p", v: "p1", w: 2 },
+          { u: "p1", v: "p2", w: 1 },
+          { u: "p2", v: "p3", w: 1 },
+          { u: "p2", v: "hub", w: 1 },
+          { u: "q", v: "q1", w: 1 },
+          { u: "q1", v: "q2", w: 1 },
+          { u: "q2", v: "q3", w: 1 },
+          { u: "q2", v: "hub", w: 3 },
+          { u: "r", v: "r1", w: 1 },
+          { u: "r1", v: "r2", w: 1 },
+          { u: "r2", v: "r3", w: 1 },
+          { u: "r3", v: "hub", w: 2 }
+        ],
+        initialD: { p: 0, q: 0, r: 0 }
+      },
+      {
+        id: "merge-race",
+        name: "Merge race — two pivots, trap to d (k=3)",
+        k: 3,
+        S: ["s", "t"],
+        nodes: [
+          { id: "s", x: 55, y: 85 },
+          { id: "sa", x: 150, y: 85 },
+          { id: "sb", x: 245, y: 85 },
+          { id: "xs", x: 245, y: 30 },
+          { id: "t", x: 55, y: 315 },
+          { id: "ta", x: 150, y: 315 },
+          { id: "tb", x: 245, y: 315 },
+          { id: "xt", x: 245, y: 370 },
+          { id: "m", x: 420, y: 200 },
+          { id: "d", x: 600, y: 200 }
+        ],
+        edges: [
+          { u: "s", v: "sa", w: 1 },
+          { u: "sa", v: "sb", w: 1 },
+          { u: "sb", v: "m", w: 1 },
+          { u: "t", v: "ta", w: 1 },
+          { u: "ta", v: "tb", w: 1 },
+          { u: "tb", v: "m", w: 2 },
+          { u: "sb", v: "xs", w: 4 },
+          { u: "xs", v: "d", w: 1 },
+          { u: "ta", v: "xt", w: 5 },
+          { u: "m", v: "d", w: 5 }
+        ],
+        initialD: { s: 0, t: 0 }
+      },
+      {
+        id: "wide-dag",
+        name: "Wide DAG — many tight edges (k=3)",
+        k: 3,
+        S: ["s"],
+        nodes: [
+          { id: "s", x: 45, y: 200 },
+          { id: "a", x: 135, y: 100 },
+          { id: "b", x: 135, y: 200 },
+          { id: "c", x: 135, y: 300 },
+          { id: "d", x: 255, y: 70 },
+          { id: "e", x: 255, y: 130 },
+          { id: "f", x: 255, y: 200 },
+          { id: "g", x: 255, y: 260 },
+          { id: "h", x: 255, y: 330 },
+          { id: "i", x: 255, y: 370 },
+          { id: "j", x: 395, y: 120 },
+          { id: "k", x: 395, y: 260 },
+          { id: "m", x: 545, y: 240 }
+        ],
+        edges: [
+          { u: "s", v: "a", w: 1 },
+          { u: "s", v: "b", w: 1 },
+          { u: "s", v: "c", w: 1 },
+          { u: "a", v: "d", w: 1 },
+          { u: "a", v: "e", w: 1 },
+          { u: "b", v: "f", w: 1 },
+          { u: "b", v: "g", w: 1 },
+          { u: "c", v: "h", w: 1 },
+          { u: "c", v: "i", w: 1 },
+          { u: "d", v: "j", w: 1 },
+          { u: "e", v: "k", w: 1 },
+          { u: "f", v: "j", w: 2 },
+          { u: "g", v: "k", w: 2 },
+          { u: "h", v: "m", w: 1 },
+          { u: "i", v: "m", w: 2 }
+        ],
+        initialD: { s: 0 }
+      },
+      {
+        id: "k4-binary",
+        name: "Perfect binary tree depth 4 (k=4)",
+        k: 4,
+        S: ["s"],
+        nodes: [
+          { id: "s", x: 40, y: 200 },
+          { id: "l1a", x: 120, y: 120 },
+          { id: "l1b", x: 120, y: 280 },
+          { id: "l2a", x: 210, y: 80 },
+          { id: "l2b", x: 210, y: 160 },
+          { id: "l2c", x: 210, y: 240 },
+          { id: "l2d", x: 210, y: 320 },
+          { id: "l3a", x: 320, y: 55 },
+          { id: "l3b", x: 320, y: 105 },
+          { id: "l3c", x: 320, y: 155 },
+          { id: "l3d", x: 320, y: 195 },
+          { id: "l3e", x: 320, y: 245 },
+          { id: "l3f", x: 320, y: 295 },
+          { id: "l3g", x: 320, y: 345 },
+          { id: "l3h", x: 320, y: 395 }
+        ],
+        edges: [
+          { u: "s", v: "l1a", w: 1 },
+          { u: "s", v: "l1b", w: 1 },
+          { u: "l1a", v: "l2a", w: 1 },
+          { u: "l1a", v: "l2b", w: 1 },
+          { u: "l1b", v: "l2c", w: 1 },
+          { u: "l1b", v: "l2d", w: 1 },
+          { u: "l2a", v: "l3a", w: 1 },
+          { u: "l2a", v: "l3b", w: 1 },
+          { u: "l2b", v: "l3c", w: 1 },
+          { u: "l2b", v: "l3d", w: 1 },
+          { u: "l2c", v: "l3e", w: 1 },
+          { u: "l2c", v: "l3f", w: 1 },
+          { u: "l2d", v: "l3g", w: 1 },
+          { u: "l2d", v: "l3h", w: 1 }
+        ],
+        initialD: { s: 0 }
+      },
+      {
+        id: "lattice-traps",
+        name: "Lattice with parallel traps (k=3)",
+        k: 3,
+        S: ["s"],
+        nodes: [
+          { id: "s", x: 50, y: 200 },
+          { id: "a", x: 140, y: 120 },
+          { id: "b", x: 140, y: 280 },
+          { id: "z", x: 140, y: 360 },
+          { id: "c", x: 250, y: 160 },
+          { id: "d", x: 250, y: 80 },
+          { id: "e", x: 360, y: 80 },
+          { id: "f", x: 360, y: 200 },
+          { id: "g", x: 470, y: 200 },
+          { id: "h", x: 580, y: 200 }
+        ],
+        edges: [
+          { u: "s", v: "a", w: 1 },
+          { u: "s", v: "b", w: 2 },
+          { u: "a", v: "c", w: 1 },
+          { u: "b", v: "c", w: 1 },
+          { u: "a", v: "d", w: 3 },
+          { u: "d", v: "e", w: 1 },
+          { u: "c", v: "f", w: 1 },
+          { u: "b", v: "f", w: 2 },
+          { u: "c", v: "g", w: 1 },
+          { u: "f", v: "g", w: 2 },
+          { u: "g", v: "h", w: 1 },
+          { u: "e", v: "h", w: 5 },
+          { u: "b", v: "z", w: 1 },
+          { u: "z", v: "h", w: 5 }
+        ],
+        initialD: { s: 0 }
+      }
+    ];
+
+    function defaultDist(example) {
+      const d = {};
+      for (const n of example.nodes) d[n.id] = INF;
+      for (const s of example.S) d[s] = example.initialD?.[s] ?? 0;
+      return d;
+    }
+
+    function edgeKey(u, v) {
+      return `${u}→${v}`;
+    }
+
+    /** Layered layout from S so labels do not overlap (ignores hand-tuned x,y). */
+    function layoutNodes(example) {
+      const ids = example.nodes.map((n) => n.id);
+      const manual = Object.fromEntries(example.nodes.map((n) => [n.id, { x: n.x, y: n.y }]));
+      const adj = {};
+      for (const id of ids) adj[id] = [];
+      for (const e of example.edges) {
+        if (adj[e.u]) adj[e.u].push(e.v);
+      }
+      const layer = {};
+      const q = [...example.S];
+      for (const s of example.S) layer[s] = 0;
+      const seen = new Set(example.S);
+      while (q.length) {
+        const u = q.shift();
+        for (const v of adj[u] || []) {
+          if (seen.has(v)) continue;
+          seen.add(v);
+          layer[v] = (layer[u] ?? 0) + 1;
+          q.push(v);
+        }
+      }
+      let fallbackLayer = Math.max(0, ...Object.values(layer)) + 1;
+      for (const id of ids) {
+        if (layer[id] === undefined) layer[id] = fallbackLayer++;
+      }
+      const byLayer = {};
+      for (const id of ids) {
+        const L = layer[id];
+        if (!byLayer[L]) byLayer[L] = [];
+        byLayer[L].push(id);
+      }
+      const layerNums = Object.keys(byLayer)
+        .map(Number)
+        .sort((a, b) => a - b);
+      const maxCol = Math.max(1, ...layerNums.map((L) => byLayer[L].length));
+      const vGap = Math.max(62, Math.min(72, (110 + (maxCol - 1) * 62) / maxCol));
+      const xGap = 108;
+      const padX = 56;
+      const positions = {};
+      for (const L of layerNums) {
+        const col = byLayer[L].sort((a, b) => {
+          const ya = manual[a]?.y ?? 0;
+          const yb = manual[b]?.y ?? 0;
+          return ya - yb || a.localeCompare(b);
+        });
+        const y0 = 58;
+        col.forEach((id, i) => {
+          positions[id] = { x: padX + L * xGap, y: y0 + i * vGap };
+        });
+      }
+      return example.nodes.map((n) => ({
+        ...n,
+        x: positions[n.id].x,
+        y: positions[n.id].y
+      }));
+    }
+
+    function viewBoxForNodes(nodes) {
+      const pad = 52;
+      const labelPad = 42;
+      const xs = nodes.map((n) => n.x);
+      const ys = nodes.map((n) => n.y);
+      const minX = Math.min(...xs) - pad;
+      const maxX = Math.max(...xs) + pad;
+      const minY = Math.min(...ys) - pad;
+      const maxY = Math.max(...ys) + pad + labelPad;
+      return {
+        minX,
+        minY,
+        width: Math.max(320, maxX - minX),
+        height: Math.max(280, maxY - minY)
+      };
+    }
+
+    /** Run FindPivots relaxation; returns W, dHat, roundLog */
+    function runRelaxation(example, maxRound = example.k) {
+      const dHat = defaultDist(example);
+      let W = new Set(example.S);
+      const log = [];
+      let Wprev = new Set(example.S);
+
+      for (let i = 1; i <= maxRound; i++) {
+        const Wi = new Set();
+        const relaxed = [];
+        for (const e of example.edges) {
+          if (!Wprev.has(e.u)) continue;
+          const nd = dHat[e.u] + e.w;
+          if (nd <= dHat[e.v]) {
+            if (nd < dHat[e.v]) dHat[e.v] = nd;
+            if (nd < INF) {
+              Wi.add(e.v);
+              relaxed.push({ ...e, nd });
+            }
+          }
+        }
+        for (const v of Wi) W.add(v);
+        log.push({ round: i, Wi: [...Wi], relaxed, W: [...W], dHat: { ...dHat } });
+        Wprev = Wi;
+        if (Wi.size === 0) break;
+      }
+      return { W, dHat, log };
+    }
+
+    function buildForest(example, W, dHat) {
+      const wSet = new Set(W);
+      const edges = [];
+      for (const e of example.edges) {
+        if (!wSet.has(e.u) || !wSet.has(e.v)) continue;
+        const tight = Math.abs(dHat[e.v] - (dHat[e.u] + e.w)) < 1e-9 && dHat[e.v] < INF;
+        if (tight) edges.push(e);
+      }
+      return edges;
+    }
+
+    function forestParents(F, nodeIds) {
+      const parent = {};
+      const children = {};
+      for (const id of nodeIds) {
+        parent[id] = null;
+        children[id] = [];
+      }
+      for (const e of F) {
+        parent[e.v] = e.u;
+        children[e.u].push(e.v);
+      }
+      return { parent, children };
+    }
+
+    function treeSizeFromRoot(root, children, Wset) {
+      let count = 0;
+      const stack = [root];
+      const seen = new Set();
+      while (stack.length) {
+        const v = stack.pop();
+        if (seen.has(v) || !Wset.has(v)) continue;
+        seen.add(v);
+        count++;
+        for (const c of children[v] || []) stack.push(c);
+      }
+      return count;
+    }
+
+    function computePivots(example, F, W) {
+      const wSet = new Set(W);
+      const ids = example.nodes.map((n) => n.id);
+      const { children } = forestParents(F, ids);
+      const P = new Set();
+      for (const s of example.S) {
+        const sz = treeSizeFromRoot(s, children, wSet);
+        if (sz >= example.k) P.add(s);
+      }
+      return P;
+    }
+
+    function isValidTightEdge(example, e, W, dHat) {
+      const wSet = new Set(W);
+      if (!wSet.has(e.u) || !wSet.has(e.v)) return false;
+      return Math.abs(dHat[e.v] - (dHat[e.u] + e.w)) < 1e-9 && dHat[e.v] < INF;
+    }
+
+    function normF(F) {
+      return new Set(F.map((e) => edgeKey(e.u, e.v)));
+    }
+
+    function setsEqual(a, b) {
+      if (a.size !== b.size) return false;
+      for (const x of a) if (!b.has(x)) return false;
+      return true;
+    }
+
+    // --- Lesson UI ---
+    let lessonIndex = 0;
+    const lessonContainer = document.getElementById("lesson-container");
+
+    function renderLesson() {
+      const L = LESSONS[lessonIndex];
+      lessonContainer.innerHTML = `
+        <article class="lesson-step">
+          <h2>${L.title}</h2>
+          ${L.body}
+        </article>`;
+      document.getElementById("lesson-indicator").textContent =
+        `Step ${lessonIndex + 1} of ${LESSONS.length}`;
+      document.getElementById("lesson-prev").disabled = lessonIndex === 0;
+      document.getElementById("lesson-next").disabled = lessonIndex === LESSONS.length - 1;
+    }
+
+    document.getElementById("lesson-prev").onclick = () => {
+      lessonIndex = Math.max(0, lessonIndex - 1);
+      renderLesson();
+    };
+    document.getElementById("lesson-next").onclick = () => {
+      lessonIndex = Math.min(LESSONS.length - 1, lessonIndex + 1);
+      renderLesson();
+    };
+    renderLesson();
+
+    // --- Tabs ---
+    document.querySelectorAll(".tab").forEach((btn) => {
+      btn.onclick = () => {
+        document.querySelectorAll(".tab").forEach((b) => b.classList.remove("active"));
+        document.querySelectorAll(".panel").forEach((p) => p.classList.remove("active"));
+        btn.classList.add("active");
+        document.getElementById(`panel-${btn.dataset.tab}`).classList.add("active");
+        if (btn.dataset.tab === "practice") pracRender();
+        if (btn.dataset.tab === "simulate") simRender();
+      };
+    });
+
+    // --- Graph drawing ---
+    function drawGraph(svgEl, example, opts) {
+      const {
+        dHat = defaultDist(example),
+        W = example.S,
+        F = [],
+        highlightF = new Set(),
+        onEdgeClick = null,
+        onNodeClick = null,
+        pivotSet = new Set(),
+        message = "",
+        freePick = false
+      } = opts;
+      const markerId = `arrow-${svgEl.id || "g"}`;
+      const markerFId = `${markerId}-f`;
+      const peNone = 'pointer-events="none"';
+      const wSet = new Set(W);
+      const fSet = normF(F.length ? F : [...highlightF].map((k) => {
+        const [u, v] = k.split("→");
+        return { u, v };
+      }));
+
+      const edges = example.edges;
+      const nodes = layoutNodes(example);
+      const vb = viewBoxForNodes(nodes);
+      svgEl.setAttribute(
+        "viewBox",
+        `${vb.minX} ${vb.minY} ${vb.width} ${vb.height}`
+      );
+      svgEl.setAttribute("preserveAspectRatio", "xMidYMid meet");
+
+      let html = `<defs>
+        <marker id="${markerId}" markerWidth="8" markerHeight="8" refX="24" refY="4" orient="auto">
+          <path d="M0,0 L8,4 L0,8 Z" fill="#6b7c93"/>
+        </marker>
+        <marker id="${markerFId}" markerWidth="8" markerHeight="8" refX="24" refY="4" orient="auto">
+          <path d="M0,0 L8,4 L0,8 Z" fill="#98c379"/>
+        </marker>
+      </defs>`;
+
+      for (const e of edges) {
+        const nu = nodes.find((n) => n.id === e.u);
+        const nv = nodes.find((n) => n.id === e.v);
+        const dx = nv.x - nu.x;
+        const dy = nv.y - nu.y;
+        const len = Math.hypot(dx, dy) || 1;
+        const ux = dx / len;
+        const uy = dy / len;
+        const x1 = nu.x + ux * 22;
+        const y1 = nu.y + uy * 22;
+        const x2 = nv.x - ux * 22;
+        const y2 = nv.y - uy * 22;
+        const inF = fSet.has(edgeKey(e.u, e.v));
+        const clickable = onEdgeClick && (freePick || isValidTightEdge(example, e, W, dHat));
+        const stroke = inF ? "#98c379" : "#4a5568";
+        const sw = inF ? 3 : 1.5;
+        const mk = inF ? markerFId : markerId;
+        const cursor = clickable ? "pointer" : "default";
+        const data = clickable ? `data-edge="${e.u}→${e.v}"` : "";
+        if (clickable) {
+          html += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="rgba(91,159,212,0.01)" stroke-width="18"
+            ${data} style="cursor:pointer"/>`;
+        }
+        html += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${stroke}" stroke-width="${sw}"
+          marker-end="url(#${mk})" ${data ? peNone : ""} style="pointer-events:none"/>`;
+        const mx = (x1 + x2) / 2;
+        const my = (y1 + y2) / 2;
+        html += `<text x="${mx}" y="${my - 6}" fill="#9aa8bc" font-size="11" text-anchor="middle" ${peNone}>${e.w}</text>`;
+      }
+
+      for (const n of nodes) {
+        const inW = wSet.has(n.id);
+        const inS = example.S.includes(n.id);
+        const isP = pivotSet.has(n.id);
+        const invalidPivot = isP && !inS;
+        const nodeClickable = onNodeClick && (freePick || inS);
+        let fill = "#2d3a4f";
+        if (invalidPivot) fill = "#6b3a3a";
+        else if (isP) fill = "#e5c07b";
+        else if (inS) fill = "#5b3d6e";
+        else if (inW) fill = "#2d4a66";
+        const stroke = invalidPivot ? "#e06c75" : isP ? "#e5c07b" : inS ? "#c678dd" : "#5b9fd4";
+        const cursor = nodeClickable ? "pointer" : "default";
+        const tab = nodeClickable ? ' tabindex="0" role="button"' : "";
+        html += `<g class="node-hit" data-node="${n.id}" style="cursor:${cursor}"${tab}>`;
+        html += `<circle cx="${n.x}" cy="${n.y}" r="30" fill="transparent" stroke="none"/>`;
+        html += `<circle cx="${n.x}" cy="${n.y}" r="22" fill="${fill}" stroke="${stroke}" stroke-width="2" ${peNone}/>`;
+        const fs = (n.label || n.id).length > 3 ? 11 : 13;
+        html += `<text x="${n.x}" y="${n.y + 4}" fill="#fff" font-size="${fs}" text-anchor="middle" font-weight="600" ${peNone}>${n.label || n.id}</text>`;
+        const dist = dHat[n.id];
+        const ds = dist >= INF ? "∞" : String(dist);
+        html += `<text x="${n.x}" y="${n.y + 38}" fill="#9aa8bc" font-size="10" text-anchor="middle" ${peNone}>d̂=${ds}</text>`;
+        html += `</g>`;
+      }
+
+      if (message) {
+        html += `<text x="12" y="20" fill="#e6b84a" font-size="12" ${peNone}>${message}</text>`;
+      }
+
+      svgEl.innerHTML = html;
+
+      if (onEdgeClick) {
+        svgEl.querySelectorAll("[data-edge]").forEach((el) => {
+          el.onclick = (ev) => {
+            ev.stopPropagation();
+            onEdgeClick(el.getAttribute("data-edge"));
+          };
+        });
+      }
+      if (onNodeClick) {
+        svgEl.querySelectorAll("g.node-hit[data-node]").forEach((el) => {
+          const id = el.getAttribute("data-node");
+          if (!freePick && !example.S.includes(id)) return;
+          const fire = () => onNodeClick(id);
+          el.onclick = (ev) => {
+            ev.stopPropagation();
+            fire();
+          };
+          el.onkeydown = (ev) => {
+            if (ev.key === "Enter" || ev.key === " ") {
+              ev.preventDefault();
+              fire();
+            }
+          };
+        });
+      }
+    }
+
+    function fillDistTable(tableEl, example, dHat, W) {
+      const wSet = new Set(W);
+      let rows = `<tr><th>v</th><th>d̂[v]</th><th>in W?</th></tr>`;
+      for (const n of example.nodes) {
+        const dist = dHat[n.id];
+        const ds = dist >= INF ? "∞" : dist;
+        rows += `<tr><td>${n.id}</td><td>${ds}</td><td>${wSet.has(n.id) ? "✓" : ""}</td></tr>`;
+      }
+      tableEl.innerHTML = rows;
+    }
+
+    // --- Simulation ---
+    const simExampleSel = document.getElementById("sim-example");
+    const simSvg = document.getElementById("sim-svg");
+    let simEx = EXAMPLES[0];
+    let simRound = 0;
+    let simResult = null;
+
+    EXAMPLES.forEach((ex, i) => {
+      const o = document.createElement("option");
+      o.value = i;
+      o.textContent = ex.name;
+      simExampleSel.appendChild(o);
+    });
+
+    function simRender(msg = "") {
+      if (!simResult) simResult = runRelaxation(simEx, 0);
+      const partial = runRelaxation(simEx, simRound);
+      const full = simRound >= simEx.k ? runRelaxation(simEx, simEx.k) : partial;
+      const W = full.W;
+      const dHat = simRound === 0 ? defaultDist(simEx) : partial.dHat;
+      if (simRound > 0) Object.assign(dHat, partial.dHat);
+      let F = [];
+      if (simRound >= simEx.k) {
+        F = buildForest(simEx, full.W, full.dHat);
+      }
+      drawGraph(simSvg, simEx, {
+        dHat: simRound >= simEx.k ? full.dHat : simRound === 0 ? defaultDist(simEx) : partial.dHat,
+        W: simRound === 0 ? simEx.S : partial.W,
+        F,
+        pivotSet: simRound >= simEx.k ? computePivots(simEx, F, full.W) : new Set(),
+        message: msg
+      });
+      const st = document.getElementById("sim-status");
+      if (simRound === 0) {
+        st.innerHTML = `Round 0 — <code>W = S = {${simEx.S.join(", ")}}</code>`;
+      } else if (simRound < simEx.k) {
+        const last = partial.log[partial.log.length - 1];
+        st.innerHTML = `After round ${simRound}: |W| = ${partial.W.size}. New this round: {${(last?.Wi || []).join(", ") || "—"}}`;
+      } else {
+        const P = computePivots(simEx, F, full.W);
+        st.innerHTML = `Done <code>k=${simEx.k}</code>. |F| = ${F.length}, pivots P = {${[...P].join(", ") || "∅"}}`;
+      }
+      fillDistTable(
+        document.getElementById("sim-dists"),
+        simEx,
+        simRound >= simEx.k ? full.dHat : simRound === 0 ? defaultDist(simEx) : partial.dHat,
+        simRound === 0 ? simEx.S : partial.W
+      );
+    }
+
+    function simReset() {
+      simRound = 0;
+      simResult = null;
+      simRender();
+    }
+
+    simExampleSel.onchange = () => {
+      simEx = EXAMPLES[Number(simExampleSel.value)];
+      simReset();
+    };
+
+    document.getElementById("sim-reset").onclick = simReset;
+    document.getElementById("sim-step").onclick = () => {
+      if (simRound < simEx.k) {
+        simRound++;
+        simRender();
+      } else simRender("Already finished — reset or use build F.");
+    };
+    document.getElementById("sim-finish").onclick = () => {
+      simRound = simEx.k;
+      simRender();
+    };
+
+    // --- Practice ---
+    const pracExampleSel = document.getElementById("prac-example");
+    const pracSvg = document.getElementById("prac-svg");
+    let pracEx = EXAMPLES[0];
+    let pracFull = null;
+    let userF = new Set();
+    let userP = new Set();
+    let flashMsg = "";
+
+    EXAMPLES.forEach((ex, i) => {
+      const o = document.createElement("option");
+      o.value = i;
+      o.textContent = ex.name;
+      pracExampleSel.appendChild(o);
+    });
+
+    function pracLoad() {
+      pracFull = runRelaxation(pracEx, pracEx.k);
+      userF = new Set();
+      userP = new Set();
+      flashMsg = "";
+      document.getElementById("prac-k").textContent = pracEx.k;
+      document.getElementById("prac-s-size").textContent = pracEx.S.length;
+      const fb = document.getElementById("prac-feedback");
+      fb.className = "feedback";
+      fb.textContent = "";
+      pracRender();
+    }
+
+    function pracSolution() {
+      const F = buildForest(pracEx, pracFull.W, pracFull.dHat);
+      const P = computePivots(pracEx, F, pracFull.W);
+      return { F, P: [...P] };
+    }
+
+    function explainEdgeForF(example, key, W, dHat) {
+      const [u, v] = key.split("→");
+      const e = example.edges.find((x) => x.u === u && x.v === v);
+      if (!e) return `${key}: not an edge of the graph`;
+      const wSet = new Set(W);
+      if (!wSet.has(u) || !wSet.has(v)) {
+        const miss = [];
+        if (!wSet.has(u)) miss.push(u);
+        if (!wSet.has(v)) miss.push(v);
+        return `${key}: endpoint(s) ${miss.join(", ")} not in W (not discovered in k rounds)`;
+      }
+      const lhs = dHat[v];
+      const rhs = dHat[u] + e.w;
+      if (lhs >= INF) return `${key}: ${v} has no finite d̂ yet`;
+      if (Math.abs(lhs - rhs) >= 1e-9) {
+        const ds = (x) => (x >= INF ? "∞" : String(x));
+        return `${key}: not tight — d̂[${v}]=${ds(lhs)} but d̂[${u}]+w=${ds(rhs)}`;
+      }
+      return `${key}: should not be in F (compare with the reference forest)`;
+    }
+
+    function explainPivotChoice(example, id, W, correctP) {
+      if (!example.S.includes(id)) {
+        return `${id}: pivots must lie in S (source set before FindPivots)`;
+      }
+      if (correctP.has(id)) return `${id}: missing — subtree in F has ≥ k vertices`;
+      const F = buildForest(example, W, pracFull.dHat);
+      const children = forestParents(F, example.nodes.map((n) => n.id)).children;
+      const wSet = new Set(W);
+      const sz = treeSizeFromRoot(id, children, wSet);
+      return `${id}: not a pivot — tree size ${sz} < k=${example.k}`;
+    }
+
+    function pracRender() {
+      const Fedges = [...userF].map((k) => {
+        const [u, v] = k.split("→");
+        return { u, v };
+      });
+      drawGraph(pracSvg, pracEx, {
+        dHat: pracFull.dHat,
+        W: pracFull.W,
+        F: Fedges,
+        pivotSet: userP,
+        message: flashMsg,
+        freePick: true,
+        onEdgeClick: (key) => {
+          if (userF.has(key)) userF.delete(key);
+          else userF.add(key);
+          pracUpdateLists();
+          pracRender();
+        },
+        onNodeClick: (id) => {
+          if (userP.has(id)) userP.delete(id);
+          else userP.add(id);
+          pracUpdateLists();
+          pracRender();
+        }
+      });
+      fillDistTable(document.getElementById("prac-dists"), pracEx, pracFull.dHat, pracFull.W);
+    }
+
+    function pracUpdateLists() {
+      document.getElementById("prac-f-count").textContent = userF.size;
+      document.getElementById("prac-f-list").textContent = userF.size ? [...userF].join(", ") : "—";
+      document.getElementById("prac-p-list").textContent = userP.size ? [...userP].join(", ") : "—";
+    }
+
+    pracExampleSel.onchange = () => {
+      pracEx = EXAMPLES[Number(pracExampleSel.value)];
+      pracLoad();
+    };
+
+    document.getElementById("prac-check").onclick = () => {
+      const { F, P } = pracSolution();
+      const correctF = normF(F);
+      const correctP = new Set(P);
+      const fb = document.getElementById("prac-feedback");
+      fb.classList.add("show");
+
+      const badEdges = [...userF].filter((k) => !correctF.has(k));
+      const missingEdges = [...correctF].filter((k) => !userF.has(k));
+      const wrongP = [...userP].filter((p) => !correctP.has(p));
+      const missingP = [...correctP].filter((p) => !userP.has(p));
+
+      if (
+        badEdges.length === 0 &&
+        missingEdges.length === 0 &&
+        wrongP.length === 0 &&
+        missingP.length === 0
+      ) {
+        fb.className = "feedback show ok";
+        fb.innerHTML = "<strong>Correct!</strong> Your forest and pivots match Algorithm&nbsp;1.";
+        return;
+      }
+
+      let parts = [];
+      if (badEdges.length) {
+        parts.push(
+          "<strong>Edges that should not be in F:</strong><ul>" +
+            badEdges
+              .map(
+                (k) =>
+                  `<li>${explainEdgeForF(pracEx, k, pracFull.W, pracFull.dHat)}</li>`
+              )
+              .join("") +
+            "</ul>"
+        );
+      }
+      if (missingEdges.length) {
+        parts.push(`<strong>Missing edges in F:</strong> ${missingEdges.join(", ")}`);
+      }
+      if (wrongP.length) {
+        parts.push(
+          "<strong>Vertices that should not be pivots:</strong><ul>" +
+            wrongP
+              .map((p) => `<li>${explainPivotChoice(pracEx, p, pracFull.W, correctP)}</li>`)
+              .join("") +
+            "</ul>"
+        );
+      }
+      if (missingP.length) {
+        parts.push(
+          "<strong>Missing pivots:</strong><ul>" +
+            missingP
+              .map((p) => `<li>${explainPivotChoice(pracEx, p, pracFull.W, correctP)}</li>`)
+              .join("") +
+            "</ul>"
+        );
+      }
+
+      const fOk = badEdges.length === 0 && missingEdges.length === 0;
+      fb.className = `feedback show ${fOk ? "partial" : "bad"}`;
+      fb.innerHTML = `<strong>${fOk ? "F is correct; fix P." : "Not quite."}</strong>${parts.join("")}`;
+    };
+
+    document.getElementById("prac-reveal").onclick = () => {
+      const { F, P } = pracSolution();
+      userF = new Set(F.map((e) => edgeKey(e.u, e.v)));
+      userP = new Set(P);
+      pracUpdateLists();
+      pracRender();
+      const fb = document.getElementById("prac-feedback");
+      fb.className = "feedback show ok";
+      fb.textContent = "Solution loaded. Try another exercise without revealing first.";
+    };
+
+    document.getElementById("prac-hint").onclick = () => {
+      flashMsg = "Hint: green-eligible = tight + both ends in W";
+      const tight = pracEx.edges.filter((e) =>
+        isValidTightEdge(pracEx, e, pracFull.W, pracFull.dHat)
+      );
+      tight.forEach((e) => userF.add(edgeKey(e.u, e.v)));
+      pracUpdateLists();
+      pracRender();
+    };
+
+    function canonicalSolution(ex) {
+      const full = runRelaxation(ex, ex.k);
+      const F = buildForest(ex, full.W, full.dHat);
+      const P = [...computePivots(ex, F, full.W)];
+      return {
+        id: ex.id,
+        W: [...full.W],
+        F,
+        P,
+        dHat: { ...full.dHat }
+      };
+    }
+
+    /** Invariants for automated E2E / self-test */
+    function runSelfTests() {
+      const failures = [];
+      const summaries = [];
+
+      for (const ex of EXAMPLES) {
+        const full = runRelaxation(ex, ex.k);
+        const wSet = full.W;
+        const F = buildForest(ex, wSet, full.dHat);
+        const P = computePivots(ex, F, wSet);
+        const nodeIds = ex.nodes.map((n) => n.id);
+        const { parent, children } = forestParents(F, nodeIds);
+
+        for (const e of F) {
+          if (!isValidTightEdge(ex, e, wSet, full.dHat)) {
+            failures.push(`${ex.id}: edge ${e.u}→${e.v} in F is not tight`);
+          }
+        }
+
+        const fKeys = new Set(F.map((e) => edgeKey(e.u, e.v)));
+        for (const e of ex.edges) {
+          if (
+            isValidTightEdge(ex, e, wSet, full.dHat) &&
+            !fKeys.has(edgeKey(e.u, e.v))
+          ) {
+            failures.push(`${ex.id}: missing tight edge ${e.u}→${e.v} in F`);
+          }
+        }
+
+        for (const v of nodeIds) {
+          let inDeg = 0;
+          for (const e of F) if (e.v === v) inDeg++;
+          if (inDeg > 1) {
+            failures.push(`${ex.id}: vertex ${v} has ${inDeg} tight parents (not a forest)`);
+          }
+        }
+
+        for (const p of P) {
+          if (!ex.S.includes(p)) {
+            failures.push(`${ex.id}: pivot ${p} not in S`);
+          }
+          const sz = treeSizeFromRoot(p, children, wSet);
+          if (sz < ex.k) {
+            failures.push(`${ex.id}: pivot ${p} tree size ${sz} < k=${ex.k}`);
+          }
+        }
+
+        for (const s of ex.S) {
+          const sz = treeSizeFromRoot(s, children, wSet);
+          if (sz >= ex.k && !P.has(s)) {
+            failures.push(`${ex.id}: expected ${s} in P (tree size ${sz})`);
+          }
+        }
+
+        if (P.size > Math.ceil(wSet.size / ex.k)) {
+          failures.push(
+            `${ex.id}: |P|=${P.size} exceeds |W|/k≈${(wSet.size / ex.k).toFixed(2)} (lemma sanity)`
+          );
+        }
+
+        summaries.push({
+          id: ex.id,
+          k: ex.k,
+          w: wSet.size,
+          f: F.length,
+          p: [...P]
+        });
+      }
+
+      return { ok: failures.length === 0, failures, summaries, count: EXAMPLES.length };
+    }
+
+    globalThis.__forestTutor = {
+      EXAMPLES,
+      runSelfTests,
+      canonicalSolution,
+      runRelaxation,
+      buildForest,
+      computePivots
+    };
+
+    // Init
+    simRender();
+    pracLoad();
+
+    let resizeTimer;
+    window.addEventListener("resize", () => {
+      clearTimeout(resizeTimer);
+      resizeTimer = setTimeout(() => {
+        if (document.getElementById("panel-simulate").classList.contains("active")) simRender();
+        if (document.getElementById("panel-practice").classList.contains("active")) pracRender();
+      }, 100);
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,14 @@
+{
+  "name": "forest-tutor",
+  "version": "1.0.0",
+  "description": "Interactive static page for learning Algorithm 1 (FindPivots) from Duan et al. (2025): relaxation rounds, the tight-edge forest `F`, and pivot set `P`.",
+  "main": "index.js",
+  "type": "module",
+  "scripts": {
+    "test": "node validate-reference.mjs && node e2e-all.mjs",
+    "test:quick": "node e2e-practice.mjs"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC"
+}

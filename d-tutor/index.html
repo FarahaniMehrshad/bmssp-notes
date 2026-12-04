@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>𝒟 Structure — Interactive Tutor (Duan et al. Lemma 3.3)</title>
+  <style>
+    :root {
+      --bg: #0f1419;
+      --panel: #1a2332;
+      --border: #2d3a4f;
+      --text: #e7ecf3;
+      --muted: #9aa8bc;
+      --accent: #5b9fd4;
+      --accent-dim: #3d6f99;
+      --ok: #3dba7a;
+      --bad: #e06c75;
+      --warn: #e6b84a;
+      --d0: #c678dd;
+      --d1: #61afef;
+      --highlight: rgba(230, 184, 74, 0.35);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Segoe UI", system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    header {
+      padding: 1.25rem 1.5rem;
+      border-bottom: 1px solid var(--border);
+      background: var(--panel);
+    }
+    header h1 { margin: 0 0 0.35rem; font-size: 1.35rem; font-weight: 600; }
+    header p { margin: 0; color: var(--muted); font-size: 0.95rem; max-width: 58rem; }
+    nav.tabs {
+      display: flex;
+      gap: 0.5rem;
+      padding: 0.75rem 1.5rem;
+      border-bottom: 1px solid var(--border);
+      flex-wrap: wrap;
+    }
+    nav.tabs button {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--muted);
+      padding: 0.45rem 1rem;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 0.9rem;
+    }
+    nav.tabs button.active {
+      background: var(--accent-dim);
+      border-color: var(--accent);
+      color: #fff;
+    }
+    main { padding: 1.25rem 1.5rem 2.5rem; max-width: 1100px; }
+    .panel { display: none; }
+    .panel.active { display: block; animation: fade 0.2s ease; }
+    @keyframes fade { from { opacity: 0; } to { opacity: 1; } }
+    .lesson-step {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1.25rem 1.35rem;
+      margin-bottom: 1rem;
+    }
+    .lesson-step h2 { margin: 0 0 0.75rem; font-size: 1.1rem; color: var(--accent); }
+    .lesson-step code {
+      background: #0d1117;
+      padding: 0.12rem 0.35rem;
+      border-radius: 4px;
+      font-size: 0.88em;
+    }
+    .lesson-nav {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 1rem;
+    }
+    .lesson-nav button {
+      background: var(--accent-dim);
+      border: none;
+      color: #fff;
+      padding: 0.5rem 1.1rem;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+    .lesson-nav button:disabled { opacity: 0.4; cursor: not-allowed; }
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      margin-bottom: 1rem;
+      align-items: center;
+    }
+    .controls input, .controls select, .controls button {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 0.45rem 0.65rem;
+      border-radius: 6px;
+      font-size: 0.9rem;
+    }
+    .controls button { cursor: pointer; }
+    .controls button.primary { background: var(--accent-dim); border-color: var(--accent); color: #fff; }
+    .layout {
+      display: grid;
+      grid-template-columns: 1fr 300px;
+      gap: 1rem;
+      align-items: start;
+    }
+    @media (max-width: 900px) { .layout { grid-template-columns: 1fr; } }
+    .viz {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1rem;
+      min-height: 320px;
+    }
+    .zone-label {
+      font-size: 0.85rem;
+      font-weight: 600;
+      margin: 0.5rem 0 0.75rem;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+    .zone-label.d0 { color: var(--d0); }
+    .zone-label.d1 { color: var(--d1); }
+    .blocks {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.65rem;
+      align-items: flex-start;
+      min-height: 72px;
+    }
+    .block {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.5rem 0.6rem;
+      min-width: 100px;
+      max-width: 220px;
+      background: #121a24;
+    }
+    .block.hl { box-shadow: 0 0 0 2px var(--warn); background: var(--highlight); }
+    .block .hdr {
+      font-size: 0.72rem;
+      color: var(--muted);
+      margin-bottom: 0.4rem;
+      border-bottom: 1px dashed var(--border);
+      padding-bottom: 0.25rem;
+    }
+    .chips { display: flex; flex-wrap: wrap; gap: 0.3rem; }
+    .chip {
+      font-size: 0.78rem;
+      padding: 0.15rem 0.4rem;
+      border-radius: 4px;
+      border: 1px solid var(--border);
+      white-space: nowrap;
+    }
+    .chip.pulled { opacity: 0.35; text-decoration: line-through; }
+    .side {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1rem;
+      font-size: 0.88rem;
+    }
+    .side h3 { margin: 0 0 0.5rem; font-size: 1rem; }
+    .params { color: var(--muted); margin-bottom: 0.75rem; }
+    .log {
+      max-height: 340px;
+      overflow-y: auto;
+      font-size: 0.8rem;
+      color: var(--muted);
+      border-top: 1px solid var(--border);
+      margin-top: 0.75rem;
+      padding-top: 0.5rem;
+    }
+    .log .entry { margin-bottom: 0.55rem; padding-left: 0.5rem; border-left: 2px solid var(--border); }
+    .log .entry strong { color: var(--text); }
+    .feedback {
+      margin-top: 0.75rem;
+      padding: 0.6rem 0.75rem;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      font-size: 0.88rem;
+    }
+    .feedback.ok { border-color: var(--ok); color: var(--ok); }
+    .feedback.bad { border-color: var(--bad); color: var(--bad); }
+    .hint { color: var(--muted); font-size: 0.88rem; }
+    .empty-block { color: var(--muted); font-size: 0.85rem; font-style: italic; padding: 0.5rem; }
+    .guide-stack { display: flex; flex-direction: column; gap: 1rem; }
+    .pull-flow-wrap {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 0.75rem 1rem 1rem;
+    }
+    .pull-flow-wrap h3 { margin: 0 0 0.5rem; font-size: 0.95rem; color: var(--accent); }
+    .pull-flow-svg { width: 100%; max-width: 560px; height: auto; min-height: 480px; display: block; margin: 0 auto; overflow: visible; }
+    #guide-pull-flow { overflow: visible; padding-bottom: 0.5rem; }
+    .flow-node { fill: #121a24; stroke: var(--border); stroke-width: 1.5; }
+    .flow-node.active { fill: rgba(61, 159, 212, 0.18); stroke: var(--accent); stroke-width: 2.5; }
+    .flow-label { fill: var(--text); font-size: 13px; font-weight: 600; font-family: "Segoe UI", system-ui, sans-serif; }
+    .flow-sublabel { fill: var(--muted); font-size: 11px; font-family: "Segoe UI", system-ui, sans-serif; }
+    .flow-metric { fill: var(--ok); font-size: 11px; font-family: "Consolas", "Segoe UI", monospace; }
+    .flow-edge { stroke: #5a6a82; stroke-width: 2; fill: none; }
+    .flow-edge.active { stroke: var(--accent); stroke-width: 2.75; }
+    .flow-edge-label { fill: var(--warn); font-size: 12px; font-weight: 600; }
+    .pull-trace-detail {
+      margin-top: 1rem;
+      padding: 0.85rem 1rem;
+      background: #121a24;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 0.88rem;
+    }
+    .pull-trace-branch { margin: 0 0 0.65rem; color: var(--accent); }
+    .pull-trace-dl {
+      display: grid;
+      grid-template-columns: 7.5rem 1fr;
+      gap: 0.35rem 0.75rem;
+      margin: 0;
+    }
+    .pull-trace-dl dt { color: var(--muted); margin: 0; }
+    .pull-trace-dl dd { margin: 0; word-break: break-word; line-height: 1.45; font-family: "Consolas", "Segoe UI", monospace; font-size: 0.82rem; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Block structure <code>𝒟</code> (Lemma 3.3)</h1>
+    <p>
+      Learn the partial-sorting structure behind <code>BMSSP</code>: batch-prepended blocks
+      <code>𝒟₀</code>, insert-only blocks <code>𝒟₁</code>, operations
+      <code>Insert</code>, <code>BatchPrepend</code>, and <code>Pull</code> — without paying for a full global sort.
+    </p>
+  </header>
+
+  <nav class="tabs" role="tablist">
+    <button type="button" class="tab active" data-tab="learn">1 — Learn</button>
+    <button type="button" class="tab" data-tab="play">2 — Playground</button>
+    <button type="button" class="tab" data-tab="guide">3 — Guided scenarios</button>
+  </nav>
+
+  <main>
+    <section id="panel-learn" class="panel active">
+      <div id="boot-error" class="feedback bad" style="display:none;margin-bottom:1rem"></div>
+      <div id="lesson-container"><p class="hint">Loading lesson…</p></div>
+      <div class="lesson-nav">
+        <button type="button" id="lesson-prev" disabled>← Previous</button>
+        <span id="lesson-indicator" style="color: var(--muted);">Step 1 of 6</span>
+        <button type="button" id="lesson-next">Next →</button>
+      </div>
+    </section>
+
+    <section id="panel-play" class="panel">
+      <p class="hint" style="margin-top:0;">
+        Keys are vertex names; values are distance estimates <code>d̂</code>.
+        <code>BatchPrepend</code> only accepts pairs strictly below the current minimum in <code>𝒟</code>.
+      </p>
+      <div class="controls">
+        <label>M <input type="number" id="p-M" value="4" min="2" max="12" style="width:4rem" /></label>
+        <label>B <input type="number" id="p-B" value="100" min="10" style="width:5rem" /></label>
+        <button type="button" id="p-init" class="primary">Initialize</button>
+      </div>
+      <div class="controls">
+        <label>Insert key <input id="p-ikey" value="v1" style="width:5rem" /></label>
+        <label>value <input type="number" id="p-ival" value="20" style="width:4.5rem" /></label>
+        <button type="button" id="p-insert">Insert → 𝒟₁</button>
+      </div>
+      <div class="controls">
+        <label>Prepend list <input id="p-prepend" value="a:5,b:8" style="width:14rem" placeholder="k1:v1,k2:v2" /></label>
+        <button type="button" id="p-prepend-btn">BatchPrepend → 𝒟₀</button>
+        <button type="button" id="p-pull" class="primary">Pull()</button>
+      </div>
+      <div class="layout">
+        <div class="viz" id="play-viz"></div>
+        <aside class="side">
+          <h3>Last operation</h3>
+          <p id="play-status" class="params">Initialize to begin.</p>
+          <h3>Event log</h3>
+          <div class="log" id="play-log"></div>
+        </aside>
+      </div>
+      <div id="play-feedback" class="feedback" style="display:none"></div>
+    </section>
+
+    <section id="panel-guide" class="panel">
+      <div class="controls">
+        <label>Scenario
+          <select id="g-scenario"></select>
+        </label>
+        <button type="button" id="g-reset" class="primary">Reset scenario</button>
+        <button type="button" id="g-prev" disabled>← Previous step</button>
+        <button type="button" id="g-next">Next step →</button>
+        <button type="button" id="g-run">Run all</button>
+      </div>
+      <div class="layout">
+        <div class="guide-stack">
+          <div class="viz" id="guide-viz"></div>
+          <div class="pull-flow-wrap" id="guide-pull-panel">
+            <h3>Pull() flowchart — trace for this step</h3>
+            <svg width="0" height="0" aria-hidden="true">
+              <defs>
+                <marker id="arrow" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto">
+                  <path d="M0,0 L8,4 L0,8 Z" fill="var(--accent)" />
+                </marker>
+              </defs>
+            </svg>
+            <div id="guide-pull-flow"></div>
+            <div id="guide-pull-detail" class="pull-trace-detail" aria-live="polite"></div>
+            <p id="guide-pull-caption" class="hint" style="margin:0.75rem 0 0"></p>
+          </div>
+        </div>
+        <aside class="side">
+          <h3>Step</h3>
+          <p id="g-status" class="hint">—</p>
+          <div class="log" id="g-log"></div>
+        </aside>
+      </div>
+    </section>
+  </main>
+
+  <script src="lesson-boot.js"></script>
+  <script src="d-structure.browser.js"></script>
+  <script src="pull-flowchart.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

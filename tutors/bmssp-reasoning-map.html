@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BMSSP reasoning map</title>
+<meta name="claude:search" content="An explainer that traces the reasoning behind the BMSSP shortest-path algorithm of Duan et al. (2025), from Dijkstra and Bellman–Ford to frontier reduction, coarse ordering, recursion and the cost balance. It shows a flow diagram of the argument, a nested timeline of how the two classic algorithms run inside BMSSP, and sliders that balance the parameters k and t. Similar to an annotated proof sketch or a concept map.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@700&family=Red+Hat+Text:wght@400;500;700&display=swap">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#070f26);--ink:light-dark(#0b1f4b,#e8ecf7);--mute:light-dark(#53607e,#9aa6c4);
+--band:light-dark(#0b1f4b,#0b1840);--line:light-dark(#d4d9e6,#26345c);
+--dj:light-dark(#2457c5,#7ea6ff);--djf:light-dark(#edf2ff,#122150);
+--bf:light-dark(#7432d6,#bb98ff);--bff:light-dark(#f4edff,#1f1647);
+--acc:light-dark(#e0115f,#ff5c95);--accf:light-dark(#fff0f5,#2d0f2a);--panel:light-dark(#ffffff,#0d1838)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:24px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.6 "Red Hat Text",system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(28px,4vw,56px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+header{background:var(--band);color:#fff}
+header p{max-width:68ch;color:#d9e0f2;margin:.6em 0 0}
+header .fix{margin-top:1.1em;padding:12px 16px;border-left:4px solid var(--acc);background:rgba(255,255,255,.07);max-width:68ch}
+h1,h2,h3{font-family:"Red Hat Display",system-ui,sans-serif;font-weight:700;line-height:1.08;margin:0}
+h1{font-size:clamp(32px,5vw,50px)}
+h2{font-size:clamp(24px,3vw,32px);margin-bottom:.5em}
+h3{font-size:19px;margin:0 0 .35em}
+nav.scroll{display:flex;gap:18px;padding:12px max(5vw,16px);border-bottom:1px solid var(--line);white-space:nowrap}
+nav a{color:var(--mute);text-decoration:none;font-weight:500}
+nav a:hover,nav a:focus-visible{color:var(--acc)}
+.scroll{overflow-x:auto}
+figure{margin:0}
+figcaption{color:var(--mute);max-width:72ch;margin-top:12px;font-size:15px}
+.map{display:block;width:100%;max-width:900px;min-width:560px;height:auto;margin:0 auto}
+.flame{display:block;width:100%;min-width:560px;height:auto}
+svg text{fill:var(--ink);font:13px "Red Hat Text",system-ui,sans-serif}
+svg .t{font-weight:700;font-size:15px}
+svg .lane{font:700 22px "Red Hat Display",system-ui,sans-serif}
+svg .lbl{fill:var(--mute);font-size:12px;font-style:italic}
+svg .dj rect{fill:var(--djf);stroke:var(--dj)}svg .dj .t,svg .lane.dj{fill:var(--dj)}
+svg .bf rect{fill:var(--bff);stroke:var(--bf)}svg .bf .t,svg .lane.bf{fill:var(--bf)}
+svg .mid rect{fill:var(--panel);stroke:var(--ink)}
+svg .q rect{fill:var(--accf);stroke:var(--acc)}svg .q .t{fill:var(--acc)}
+svg .note rect{fill:none;stroke:var(--mute);stroke-dasharray:5 4}svg .note text{fill:var(--mute)}
+svg .end rect{fill:var(--acc);stroke:var(--acc)}svg .end text{fill:#fff}
+svg rect{stroke-width:1.5}
+svg .ar{stroke:var(--mute);stroke-width:1.5;fill:none}
+svg marker path{fill:var(--mute)}
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:28px 40px}
+.steps article{border-top:3px solid var(--line);padding-top:14px}
+.steps article.d{border-color:var(--dj)}.steps article.b{border-color:var(--bf)}.steps article.r{border-color:var(--acc)}
+.steps p{margin:.4em 0}
+.dbg{font-size:15px;color:var(--mute)}
+.dbg b{color:var(--ink);font-weight:500}
+.tag{display:inline-block;font-size:13px;color:var(--acc);border:1px solid var(--acc);border-radius:20px;padding:0 9px;margin-left:6px;vertical-align:2px;font-weight:500}
+code{font-family:ui-monospace,Consolas,monospace;font-size:.92em;overflow-wrap:anywhere}
+.bal{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:36px;align-items:start}
+@media(max-width:820px){.bal{grid-template-columns:minmax(0,1fr)}}
+.ctl label{display:flex;justify-content:space-between;font-weight:500;margin-top:14px}
+.ctl output{font-variant-numeric:tabular-nums;color:var(--acc)}
+input[type=range]{width:100%;height:44px;accent-color:var(--acc)}
+button{font:500 16px "Red Hat Text",system-ui,sans-serif;min-height:44px;padding:0 16px;border-radius:8px;border:1.5px solid var(--ink);background:var(--panel);color:var(--ink);cursor:pointer;margin:12px 8px 0 0}
+button:hover{border-color:var(--acc);color:var(--acc)}
+button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.bars{display:grid;gap:10px}
+.row{display:grid;grid-template-columns:minmax(0,11em) minmax(0,1fr) 4.2em;gap:10px;align-items:center;font-size:15px}
+.row .tr{background:var(--line);height:22px;border-radius:4px;overflow:hidden}
+.row .fl{height:100%;border-radius:4px;transition:width .2s}
+.row .v{text-align:right;font-variant-numeric:tabular-nums}
+.row.sum{font-weight:700}
+@media(prefers-reduced-motion:reduce){.row .fl{transition:none}}
+.verdict{font-size:19px;margin:18px 0 6px;font-weight:500}
+.verdict b{color:var(--acc)}
+footer{border-top:1px solid var(--line);color:var(--mute);font-size:15px}
+footer a{color:var(--ink)}
+</style>
+</head>
+<body>
+<header class="band"><div class="wrap">
+<h1>From Dijkstra and Bellman–Ford to BMSSP</h1>
+<p>Neither algorithm survives whole. Bellman–Ford runs for only k rounds, to shrink the frontier. Ordering happens only coarsely, by splitting the distance range into 2<sup>t</sup> pieces and recursing. Dijkstra survives only at the bottom, on k+1 vertices. Choosing k and t so the costs balance gives O(m log<sup>2/3</sup> n).</p>
+<p class="fix">One correction to the usual framing: both algorithms handle many sources. Put several sources in Dijkstra's heap and it works unchanged. What really separates them is what each one pays for. Dijkstra pays for <b>order</b>, a log for every vertex it pops. Bellman–Ford pays for <b>hops</b>, one pass over the edges per round.</p>
+</div></header>
+
+<nav class="scroll" aria-label="Sections"><a href="#map">Reasoning map</a><a href="#nested">How they nest</a><a href="#steps">Step by step</a><a href="#balance">Balancing k and t</a><a href="#sources">Sources</a></nav>
+
+<section class="band" id="map"><div class="wrap">
+<figure>
+<div class="scroll"><svg class="map" id="mapsvg" viewBox="0 0 760 1340" role="img" aria-label="Reasoning map: Dijkstra pays for order and hits the sorting barrier; Bellman–Ford pays for hops and is slow on long paths. Using each only where it is cheap gives two ideas, coarse ordering by recursion and frontier shrinking by k rounds, built as the data structure D and FindPivots, combined in the recursive BMSSP call, whose costs are balanced by choosing k and t."></svg></div>
+<figcaption>The argument in one picture. The two lanes are the classic algorithms, each with its wall and the one thing it does cheaply. The ideas below the merge each keep only the cheap part, and the final box balances what is left.</figcaption>
+</figure>
+</div></section>
+
+<section class="band" id="nested" style="background:var(--djf)"><div class="wrap">
+<h2>It's not a switch back and forth: every level does both</h2>
+<figure>
+<div class="scroll"><svg class="flame" id="flamesvg" viewBox="0 0 760 200" role="img" aria-label="A miniature flame chart. A level-2 call first runs k Bellman–Ford rounds, then pulls batches from D and recurses on each. Each level-1 call again runs k rounds, then hands single vertices to level-0 calls, which are Dijkstra runs of at most k+1 vertices."></svg></div>
+<figcaption>Time runs left to right, as on the debugger's Trace screen. Each call first runs <span style="color:var(--bf)">k Bellman–Ford rounds</span> (FindPivots) on its frontier. It then pulls batches from D and recurses on each one. Only the bottom level runs <span style="color:var(--dj)">Dijkstra</span>, and only until it has k+1 vertices. In your small graphs there are just two levels, so most of the run sits in that bottom row.</figcaption>
+</figure>
+</div></section>
+
+<section class="band" id="steps"><div class="wrap">
+<h2>Step by step, as the paper argues it</h2>
+<div class="steps">
+<article class="d"><h3>Dijkstra's log n is the price of a total order</h3>
+<p>Dijkstra keeps the whole frontier in a heap and always takes the closest vertex. The paper names the problem directly: the frontier can hold Θ(n) vertices. Each pop then costs log n, and the run as a whole sorts the vertices by distance. That is the Θ(n log n) "sorting barrier".</p>
+<p class="dbg">In the debugger: the Dijkstra view of the Trace screen, one ExtractMin per bar.</p></article>
+
+<article class="b"><h3>Bellman–Ford never orders anything, but pays per hop</h3>
+<p>Each round relaxes the edges out of every vertex reached so far, all at once. After k rounds, every vertex whose shortest path has at most k edges is exact. That costs O(mk) and needs no comparison between frontier vertices. It is only ruinous when paths are long: n rounds cost O(mn).</p></article>
+
+<article class="d"><h3>The loophole: distances need no ordering <span class="tag">our reading</span></h3>
+<p>The sorting lower bound applies to producing vertices in sorted order. SSSP asks only for d(v). If the frontier is small, or ordered only roughly, nothing forces a full sort. The paper presents this as breaking a barrier that was "generally believed" to hold.</p></article>
+
+<article class="r"><h3>Merge the two through recursive partitioning</h3>
+<p>The paper describes the method as merging Dijkstra and Bellman–Ford "through a recursive partitioning technique". It credits the idea to earlier bottleneck-path algorithms. Each algorithm keeps only what it does cheaply: Bellman–Ford for a few rounds, ordering at a coarse grain.</p></article>
+
+<article class="b"><h3>The invariant that makes shrinking safe</h3>
+<p>Take a bound B and a frontier S. Every vertex v that is still incomplete and has d(v) &lt; B has a shortest path through some complete vertex of S. So everything left to find hangs below S, in shortest-path trees. The paper calls that set Ũ: the vertices with d &lt; B whose shortest path visits S.</p></article>
+
+<article class="b"><h3>k rounds finish the small trees; what remains needs few sources</h3>
+<p>FindPivots runs k rounds from S, collecting W.</p>
+<ul>
+<li>If W grows past k|S|, then |S| &lt; |Ũ|/k already, and it returns P = S.</li>
+<li>Otherwise, any vertex fewer than k edges below S is now complete. Whatever remains hangs below a source whose tree in W has at least k vertices. Those trees are disjoint, so |P| ≤ |W|/k.</li>
+</ul>
+<p>Either way, the frontier passed to the recursion is at most a 1/k fraction of the work.</p>
+<p class="dbg">In the debugger: <b>witness-trees.json</b>, FindPivots#45 keeps 3 of 8 sources. The other 5 sources and their small trees are declared complete at line 22.</p></article>
+
+<article class="d"><h3>Order coarsely: split the distances and recurse</h3>
+<p>Instead of finding the single closest vertex, BMSSP finds the next block. D.Pull returns the M smallest keys, unsorted, plus a separator B<sub>i</sub>. Everything below B<sub>i</sub> is a smaller instance of the same problem. Each level splits its range into about 2<sup>t</sup> parts, which gives (log n)/t levels. The order inside a block is never computed.</p>
+<p class="dbg">In the debugger: <b>large-frontier.json</b>, frame #0 at s905, with D0 blocks such as [V:20 b:19 B:21]: in order between blocks, unsorted within each.</p></article>
+
+<article class="r"><h3>That subproblem is BMSSP: bounded and multi-source</h3>
+<p>The recursive call gets a pulled batch (multi-source) and must find everything below the separator (bounded). That is exactly the problem's definition, so the algorithm calls itself. A call also stops early after k·2<sup>lt</sup> vertices and returns B′ &lt; B. This keeps every level's D at a known size, so an Insert costs O(t).</p></article>
+
+<article class="d"><h3>Why D instead of a heap</h3>
+<p>D's operations and their costs (Lemma 3.3):</p>
+<ul>
+<li>Insert: O(log(N/M)) = O(t), not O(log n).</li>
+<li>BatchPrepend: O(log k) per key, for keys known to be smaller than everything already in D. These are the returned vertices and edges that fall below the separator.</li>
+<li>Pull: O(M) amortized.</li>
+</ul>
+<p>Blocks are ordered only by median splits, so D never sorts the items inside a block.</p></article>
+
+<article class="d"><h3>Dijkstra survives at the bottom, on k+1 vertices</h3>
+<p>At level 0, S = {x}, and BaseCase runs Dijkstra until k+1 pops. The heap never holds much more than k entries, so each heap operation costs O(log k) = O(log log n).</p>
+<p class="dbg">In the debugger: with few levels, the level-1 D has M = 1. That makes it a sorted list, so the start of a run settles in exactly Dijkstra's order. The settle track shows this as plain ticks.</p></article>
+</div>
+</div></section>
+
+<section class="band" id="balance" style="background:var(--bff)"><div class="wrap">
+<h2>Balancing k and t</h2>
+<div class="bal">
+<div class="ctl">
+<p>With constant degree (so m = O(n)), three costs dominate. Per vertex, over the whole run:</p>
+<ul>
+<li>FindPivots: k for each of the (log n)/t levels.</li>
+<li>Inserting pivots into D: about 1/k pivots per vertex, at O(t) each per level, which sums to (log n)/k.</li>
+<li>Inserting relaxed edges into D: t, once overall.</li>
+</ul>
+<p>Move the sliders to see that you can't lower one cost without raising another.</p>
+<label for="logn">log₂ n <output id="ologn"></output></label>
+<input type="range" id="logn" min="10" max="80" step="1" value="25">
+<label for="kk">k (Bellman–Ford rounds) <output id="ok"></output></label>
+<input type="range" id="kk" min="1" max="8" step="0.05">
+<label for="tt">t (2<sup>t</sup> pieces per level) <output id="ot"></output></label>
+<input type="range" id="tt" min="1" max="24" step="0.05">
+<div><button type="button" id="paper">Paper's choice</button><button type="button" id="native">Native runner (floored)</button></div>
+</div>
+<div>
+<div class="bars" id="bars"></div>
+<p class="verdict" id="verdict"></p>
+<p class="dbg">Leading terms only, with every constant set to 1. Lower-order terms (BatchPrepend log k, BaseCase log k) are left out. With the paper's choice, all three terms equal log<sup>2/3</sup> n, so BMSSP's sum is 3·log<sup>2/3</sup> n. That beats log n only once log n &gt; 27, that is n &gt; 2<sup>27</sup>, even before real constants. Castro et al. measured Dijkstra 3–4× faster on graphs of up to 10 million vertices. They estimate their faithful implementation would need far more than 10<sup>67</sup> vertices to win.</p>
+</div>
+</div>
+</div></section>
+
+<footer class="band" id="sources"><div class="wrap">
+<p>Sources: R. Duan, J. Mao, X. Mao, X. Shu, L. Yin, <a href="https://arxiv.org/abs/2504.17033">Breaking the Sorting Barrier for Directed Single-Source Shortest Paths</a>, arXiv:2504.17033 (Sec. 1.1 technical overview, Sec. 3, Lemmas 3.1–3.3, 3.12). L. Castro, T. Clementino, R. de Freitas, <a href="https://arxiv.org/abs/2511.03007">Implementation and Experimental Analysis of the Duan et al. (2025) Algorithm</a>, arXiv:2511.03007. Steps marked "our reading" are interpretation, not the paper's wording.</p>
+</div></footer>
+
+<script>
+{
+const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+// "2^{t}" → raised tspan, then drop back down for the rest of the line.
+const rich = (s) => {
+  let out = "", up = false;
+  for (const part of String(s).split(/(\^\{[^}]+\})/)) {
+    if (!part) continue;
+    const m = part.match(/^\^\{([^}]+)\}$/);
+    if (m) { out += `<tspan dy="-5" font-size="10">${esc(m[1])}</tspan>`; up = true; }
+    else { out += up ? `<tspan dy="5">${esc(part)}</tspan>` : esc(part); up = false; }
+  }
+  return out;
+};
+const box = (x, y, w, h, cls, title, lines) =>
+  `<g class="${cls}"><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="10"/>` +
+  (title ? `<text class="t" x="${x + 14}" y="${y + 26}">${rich(title)}</text>` : "") +
+  lines.map((l, i) => `<text x="${x + 14}" y="${y + (title ? 50 : 24) + i * 20}">${rich(l)}</text>`).join("") + "</g>";
+const arrow = (x1, y1, x2, y2, label, lx, ly, anchor = "start") =>
+  `<path class="ar" d="M${x1},${y1} C${x1},${(y1 + y2) / 2} ${x2},${(y1 + y2) / 2} ${x2},${y2 - 3}" marker-end="url(#ah)"/>` +
+  (label ? `<text class="lbl" x="${lx}" y="${ly}" text-anchor="${anchor}">${esc(label)}</text>` : "");
+
+const L = 20, R = 410, W = 330, Lc = L + W / 2, Rc = R + W / 2;
+const map = [
+  `<defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z"/></marker></defs>`,
+  `<text class="lane dj" x="${L}" y="44">Dijkstra</text>`,
+  `<text class="lane bf" x="${R}" y="44">Bellman–Ford</text>`,
+  box(L, 70, W, 92, "dj", "Pays for order", ["pops the closest frontier vertex;", "each pop costs log |frontier|"]),
+  box(R, 70, W, 92, "bf", "Pays for hops", ["relaxes every edge, all sources at once;", "each round is one pass over the edges"]),
+  box(230, 178, 300, 58, "note", "", ["Both can start from many sources.", "What differs is what each pays for."]),
+  arrow(Lc, 162, Lc, 250, "when the frontier is big", Lc - 8, 212, "end"),
+  arrow(Rc, 162, Rc, 250, "when paths are long", Rc + 8, 212),
+  box(L, 250, W, 110, "dj", "The wall: the sorting barrier", ["the frontier can hold Θ(n) vertices,", "so n pops × log n = a full sort:", "Θ(n log n)"]),
+  box(R, 250, W, 110, "bf", "The wall: long paths", ["a shortest path can have n hops,", "so n rounds × m edges:", "O(mn)"]),
+  arrow(Lc, 360, Lc, 400, "but", Lc + 8, 386),
+  arrow(Rc, 360, Rc, 400, "but", Rc + 8, 386),
+  box(L, 400, W, 110, "dj", "The loophole", ["SSSP needs distances,", "not the order they come out in;", "rough order may be enough"]),
+  box(R, 400, W, 110, "bf", "The cheap part", ["k rounds cost k per vertex", "and finish every vertex fewer", "than k hops below the frontier"]),
+  arrow(Lc, 510, 300, 560),
+  arrow(Rc, 510, 460, 560),
+  box(190, 560, 380, 92, "q", "What if each did only its cheap part?", ["Order, but only roughly.", "Bellman–Ford, but only for k rounds."]),
+  arrow(300, 652, Lc, 700, "coarse order", 232, 684, "end"),
+  arrow(460, 652, Rc, 700, "few rounds", 528, 684),
+  box(L, 700, W, 130, "dj", "Order coarsely", ["split distances into 2^{t} ranges", "with a separator between them;", "recurse into each in turn:", "(log n)/t levels"]),
+  box(R, 700, W, 130, "bf", "Shrink the frontier", ["run k rounds from S, then keep only", "pivots: roots of trees with ≥ k", "vertices, so |P| ≤ |W|/k;", "the small trees are already done"]),
+  arrow(Lc, 830, Lc, 880, "built as", Lc + 8, 860),
+  arrow(Rc, 830, Rc, 880, "built as", Rc + 8, 860),
+  box(L, 880, W, 110, "dj", "D (Lemma 3.3)", ["Pull: the M smallest, unsorted", "Insert O(t), BatchPrepend O(log k)", "where a heap pays log n"]),
+  box(R, 880, W, 110, "bf", "FindPivots (Algorithm 1)", ["if W grows past k|S|: P = S,", "since the frontier is already", "small next to the work"]),
+  arrow(Lc, 990, 250, 1040),
+  arrow(Rc, 990, 510, 1040),
+  box(150, 1040, 460, 130, "mid", "BMSSP(l, B, S)  (Algorithm 3)", ["bounded: finds only d < B, the next separator", "multi-source: S is one pulled batch", "level 0: Dijkstra from one vertex, k+1 pops", "stops early after k·2^{lt} vertices"]),
+  `<path class="ar" d="M610,1080 C700,1080 700,1140 613,1140" marker-end="url(#ah)"/>`,
+  `<text class="lbl" x="${702}" y="${1114}">l − 1</text>`,
+  arrow(380, 1170, 380, 1220, "costs", 388, 1200),
+  box(150, 1220, 460, 104, "end", "Balance the costs per vertex", ["FindPivots k·(log n)/t + pivots (log n)/k + inserts t", "k = log^{1/3} n,  t = log^{2/3} n", "every term log^{2/3} n  →  O(m log^{2/3} n)"]),
+];
+document.getElementById("mapsvg").innerHTML = map.join("");
+
+// Miniature flame chart: one level-2 call, its FindPivots, three level-1 batches, their level-0 runs.
+const fx = (cls, x, y, w, label) =>
+  `<g class="${cls}"><rect x="${x}" y="${y}" width="${w}" height="34" rx="5"/>${label ? `<text x="${x + 8}" y="${y + 22}">${rich(label)}</text>` : ""}</g>`;
+const flame = [
+  `<text class="lbl" x="2" y="40">l=2</text><text class="lbl" x="2" y="90">l=1</text><text class="lbl" x="2" y="140">l=0</text>`,
+  fx("mid", 40, 18, 710, "BMSSP level 2: pull batches of M = 2^{t} from D, recurse on each"),
+  fx("bf", 40, 68, 120, "k rounds"),
+];
+const batches = [[170, 190], [370, 180], [560, 190]];
+batches.forEach(([x, w], i) => {
+  flame.push(fx("mid", x, 68, w - 6, `batch ${i + 1}`));
+  flame.push(fx("bf", x, 118, 34, ""));
+  let cx = x + 40;
+  while (cx + 30 <= x + w - 6) { flame.push(fx("dj", cx, 118, 30, "")); cx += 34; }
+});
+flame.push(`<text x="40" y="186" style="fill:var(--bf);font-weight:700">Bellman–Ford: k rounds</text>`);
+flame.push(`<text x="250" y="186" style="fill:var(--dj);font-weight:700">Dijkstra: at most k+1 vertices each</text>`);
+document.getElementById("flamesvg").innerHTML = flame.join("");
+
+// Cost balancer.
+const $ = (id) => document.getElementById(id);
+const inputs = { L: $("logn"), k: $("kk"), t: $("tt") };
+const setPaper = (floor) => {
+  const L = +inputs.L.value;
+  const k = Math.cbrt(L), t = k * k;
+  inputs.k.value = floor ? Math.max(1, Math.floor(k)) : k.toFixed(2);
+  inputs.t.value = floor ? Math.max(1, Math.floor(t)) : t.toFixed(2);
+  draw();
+};
+const draw = () => {
+  const L = +inputs.L.value, k = +inputs.k.value, t = +inputs.t.value;
+  $("ologn").textContent = `${L}  (n ≈ ${L <= 40 ? (2 ** L).toLocaleString() : "2^" + L})`;
+  $("ok").textContent = k.toFixed(2);
+  $("ot").textContent = t.toFixed(2);
+  const fp = (k * L) / t, pv = L / k, ins = t, sum = fp + pv + ins;
+  const rows = [
+    ["FindPivots  k·(log n)/t", fp, "var(--bf)"],
+    ["Pivot inserts  (log n)/k", pv, "var(--dj)"],
+    ["Edge inserts  t", ins, "var(--dj)"],
+    ["BMSSP total", sum, "var(--acc)", "sum"],
+    ["Dijkstra  log n", L, "var(--ink)", "sum"],
+  ];
+  const max = Math.max(...rows.map((r) => r[1]));
+  $("bars").innerHTML = rows.map(([name, v, c, cls]) =>
+    `<div class="row ${cls || ""}"><span>${esc(name)}</span><span class="tr"><span class="fl" style="display:block;width:${(100 * v / max).toFixed(1)}%;background:${c}"></span></span><span class="v">${v.toFixed(1)}</span></div>`).join("");
+  const ratio = sum / L;
+  $("verdict").innerHTML = ratio < 1
+    ? `BMSSP's leading terms are <b>${((1 - ratio) * 100).toFixed(0)}% below</b> Dijkstra's log n here.`
+    : `BMSSP's leading terms are <b>${((ratio - 1) * 100).toFixed(0)}% above</b> Dijkstra's log n here.`;
+};
+inputs.L.addEventListener("input", () => setPaper(false));
+inputs.k.addEventListener("input", draw);
+inputs.t.addEventListener("input", draw);
+$("paper").addEventListener("click", () => setPaper(false));
+$("native").addEventListener("click", () => setPaper(true));
+setPaper(false);
+}
+</script>
+</body>
+</html>

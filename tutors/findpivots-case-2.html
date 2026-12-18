@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FindPivots Case 2</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@700&family=Red+Hat+Text:wght@400;500;700&display=swap">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#070f26);--ink:light-dark(#0b1f4b,#e8ecf7);--mute:light-dark(#56627f,#9aa6c4);
+--band:light-dark(#0b1f4b,#0b1840);--line:light-dark(#d4d9e6,#26345c);--panel:light-dark(#ffffff,#0d1838);
+--bf:light-dark(#7432d6,#bb98ff);--bff:light-dark(#f4edff,#1f1647);
+--dj:light-dark(#2457c5,#7ea6ff);--djf:light-dark(#edf2ff,#122150);
+--acc:light-dark(#d00e57,#ff5c95);--accf:light-dark(#fff0f5,#2d0f2a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.6 "Red Hat Text",system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(28px,4vw,56px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.tint{background:var(--bff)}
+.wrap{max-width:1180px;margin:0 auto}
+header{background:var(--band);color:#fff}
+header p{max-width:68ch;color:#d9e0f2;margin:.7em 0 0}
+h1,h2,h3{font-family:"Red Hat Display",system-ui,sans-serif;font-weight:700;line-height:1.1;margin:0}
+h1{font-size:clamp(32px,5vw,48px)}
+h2{font-size:clamp(24px,3vw,32px);margin-bottom:.5em}
+h3{font-size:20px;margin-bottom:.4em}
+p{max-width:70ch}
+.scroll{overflow-x:auto}
+svg{display:block;width:100%;min-width:600px;height:auto}
+svg text{fill:var(--ink);font:14px "Red Hat Text",system-ui,sans-serif;text-anchor:middle}
+.e{stroke:var(--mute);stroke-width:1.8;fill:none}
+.e.hot{stroke:var(--bf);stroke-width:4}
+.e.tree{stroke:var(--ink);stroke-width:3.5}
+.e.src{stroke:var(--line);stroke-dasharray:5 5}
+svg .w{fill:var(--mute);font-size:13px}
+svg .small{fill:var(--mute);font-size:13px}
+svg .d{font-weight:700;font-size:15px}
+svg .n{font-weight:700}
+.box{fill:var(--djf);stroke:var(--dj);stroke-width:1.5}
+svg .boxt{fill:var(--dj);font-weight:700}
+.v circle{fill:var(--panel);stroke:var(--ink);stroke-width:2}
+.v.fin circle{fill:var(--ink)}.v.fin .n{fill:var(--bg)}
+.v.chg circle{fill:var(--bff);stroke:var(--bf);stroke-width:4}
+.v.unf circle{fill:var(--accf);stroke:var(--acc);stroke-width:3;stroke-dasharray:5 4}
+.v.unf .d,.v.unf .tag{fill:var(--acc)}
+.v.piv circle{fill:var(--bf);stroke:var(--bf)}.v.piv .n{fill:var(--bg)}
+.v.piv .tag{fill:var(--bf)}
+.v.off{opacity:.45}
+svg .tag{font-size:13px;font-weight:700}
+.pick .v{cursor:pointer}
+.pick .v:focus{outline:none}
+.pick .v:focus-visible circle{stroke:var(--acc);stroke-width:5}
+.pick .v.sel circle{fill:var(--bf);stroke:var(--bf)}.pick .v.sel .n{fill:var(--bg)}
+.stage{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(0,1fr);gap:32px;align-items:start}
+@media(max-width:900px){.stage{grid-template-columns:minmax(0,1fr);gap:16px}}
+.ctl{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
+button{font:500 16px "Red Hat Text",system-ui,sans-serif;min-height:44px;padding:0 18px;border-radius:8px;border:1.5px solid var(--ink);background:var(--panel);color:var(--ink);cursor:pointer}
+button.main,button[aria-current=step],button[aria-pressed=true]{background:var(--bf);border-color:var(--bf);color:var(--bg)}
+button:disabled{opacity:.4;cursor:default}
+button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.steps button{padding:0 12px;font-size:15px;border-color:var(--line)}
+.say{background:var(--bff);padding:16px 18px;border-radius:8px}
+.tint .say{background:var(--panel)}
+.say h3{color:var(--bf)}
+.say p{margin:.5em 0 0}
+@media(min-width:901px){#say{min-height:17em}}
+.key{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px;color:var(--mute);margin-top:10px}
+.key i{display:inline-block;width:14px;height:14px;border-radius:50%;vertical-align:-2px;margin-right:6px;border:2px solid var(--ink)}
+dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:14px 32px;margin:24px 0 0}
+dt{font:700 22px/1.2 "Red Hat Display",system-ui,sans-serif}
+dd{margin:2px 0 0;color:#d9e0f2;font-size:15.5px}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:24px;margin-top:24px}
+.two article{background:var(--panel);border:2px solid var(--line);border-radius:10px;padding:20px 22px}
+.two article.on.a{border-color:var(--ink)}.two article.on.b{border-color:var(--acc)}
+.two .b h3{color:var(--acc)}
+.two p{margin:.6em 0 0}
+label{display:flex;justify-content:space-between;font-weight:500;max-width:520px}
+label output{color:var(--bf);font-weight:700}
+input[type=range]{width:100%;max-width:520px;height:44px;accent-color:var(--bf);display:block}
+.packs{display:flex;flex-wrap:wrap;gap:16px 28px;margin:20px 0}
+.packs figure{margin:0}
+.packs div{display:flex;gap:4px}
+.packs b{width:42px;height:42px;display:grid;place-items:center;border-radius:6px;background:var(--line)}
+.packs .yes b{background:var(--bf);color:var(--bg)}
+.packs .yes .late{background:var(--accf);color:var(--acc);border:2px dashed var(--acc)}
+.packs figcaption{font-size:15px;color:var(--mute);margin-top:6px}
+.note{color:var(--mute);font-size:15px}
+fieldset{border:0;border-top:2px solid var(--line);margin:0;padding:18px 0 22px}
+legend{float:left;width:100%;font-weight:700;margin-bottom:10px;max-width:70ch}
+legend + *{clear:both}
+.swipe{display:none}
+@media(max-width:640px){.swipe{display:block;margin:0 0 6px}}
+.fb{margin:10px 0 0;min-height:1.6em}
+</style>
+</head>
+<body>
+<header class="band"><div class="wrap">
+<h1>Case 2: shrinking a frontier that is too big</h1>
+<p>FindPivots has to hand the recursion a small frontier. In Case 2 the frontier is too large for the work that remains. So it runs k cheap rounds of relaxation, finishes the easy vertices, and keeps only the frontier vertices that lead to a lot of work.</p>
+<dl>
+<div><dt>s</dt><dd>The one source vertex. All distances are measured from it.</dd></div>
+<div><dt>S</dt><dd>The frontier: a set of vertices.</dd></div>
+<div><dt>x</dt><dd>One vertex in the set S.</dd></div>
+<div><dt>Ũ</dt><dd>Every vertex to solve: distance below B, with a shortest path through some x in S. The vertices of S count too.</dd></div>
+</dl>
+</div></header>
+
+<section class="band"><div class="wrap">
+<h2>Walk through it</h2>
+<p>The frontier is the set S = {x1, x2, x3}, and all three distances are already correct. The boundary is B = 20. <strong>We are in Case 2 when |Ũ| ≤ k|S|.</strong> Here |Ũ| = 9 and |S| = 3, so k = 3 gives 9 ≤ 9.</p>
+<div class="ctl steps" id="steps" role="group" aria-label="Steps"></div>
+<div class="stage">
+<div>
+<p class="note swipe">Swipe the graph sideways to see all of it.</p>
+<div class="scroll"><svg id="g" viewBox="0 0 720 335" role="img" aria-label="Source s leads to the frontier x1, x2, x3. From x1 a chain runs a, b, c, e. From x2 an edge goes to f. From x3 an edge goes to g."></svg></div>
+<div class="key"><span><i style="background:var(--ink)"></i>finished</span><span><i style="background:var(--bff);border-color:var(--bf)"></i>reached this round</span><span><i style="background:var(--accf);border:2px dashed var(--acc)"></i>unfinished</span><span><i style="background:var(--bf);border-color:var(--bf)"></i>pivot</span></div>
+</div>
+<div>
+<div class="say" id="say" aria-live="polite"></div>
+<div class="ctl"><button type="button" id="prev">Previous</button><button type="button" id="next" class="main">Next step</button></div>
+</div>
+</div>
+<label for="k" style="margin-top:20px">Try another k <output id="ok" for="k">3</output></label>
+<input type="range" id="k" min="1" max="6" value="3">
+<p class="note">k = 1 and 2 turn this into Case 1. k = 4 and 5 leave nothing unfinished, yet x1 is still kept. k = 6 leaves no pivots at all.</p>
+</div></section>
+
+<section class="band tint"><div class="wrap">
+<h2>The split: what happened to each vertex v?</h2>
+<p>After the k rounds, every vertex v in Ũ is in one of two situations. What decides it is the number of edges on the shortest path from its frontier vertex x to v. Move the sliders and watch v cross the line.</p>
+<label for="h">Edges from x to v <output id="oh" for="h">5</output></label>
+<input type="range" id="h" min="1" max="7" value="5">
+<label for="k2">Rounds, k <output id="ok2" for="k2">3</output></label>
+<input type="range" id="k2" min="1" max="6" value="3">
+<p class="note swipe">Swipe sideways to see the whole path.</p>
+<div class="scroll"><svg id="chain" viewBox="0 0 760 118" role="img" aria-label="A chain of vertices from x to v"></svg></div>
+<div class="say" id="verdict" aria-live="polite"></div>
+
+<div class="two">
+<article class="a" id="ca">
+<h3>Case 2A: v is at most k edges away</h3>
+<p><strong>v is finished.</strong></p>
+<p><strong>Why:</strong> x starts with its correct distance. Round 1 makes the first vertex after x correct, round 2 the second, and so on. After k rounds, everything up to k edges along the path is correct, and that includes v.</p>
+<p><strong>What we do:</strong> nothing more. v needs no recursion, so v gives us no reason to keep x.</p>
+<p><strong>In the example:</strong> a, b and c (1, 2 and 3 edges from x1), plus f and g.</p>
+</article>
+<article class="b" id="cb">
+<h3>Case 2B: v is more than k edges away</h3>
+<p><strong>v is unfinished.</strong> It was never reached, or it only has a distance that is too high.</p>
+<p><strong>Why this helps us:</strong> the path to v is long, and its first k vertices after x are finished and hang below x. So the tree rooted at x holds at least k vertices.</p>
+<p><strong>What we do:</strong> keep x as a <strong>pivot</strong>. The recursion starts from x and reaches v later.</p>
+<p><strong>In the example:</strong> only e, 4 edges from x1. So x1 is kept.</p>
+</article>
+</div>
+<p><strong>The safety rule:</strong> 2A vertices are done, and every 2B vertex has a pivot behind it. So dropping the other frontier vertices loses nothing.</p>
+</div></section>
+
+<section class="band"><div class="wrap">
+<h2>The algorithm measures trees, not vertices</h2>
+<p>FindPivots can't see which vertices are finished, because it doesn't know the true distances. It can count, though. So its actual test is: <strong>does the tree rooted at x hold at least k vertices?</strong> If yes, x is a pivot.</p>
+<div class="packs">
+<figure class="yes"><div><b>x1</b><b>a</b><b>b</b><b>c</b><b class="late">e</b></div><figcaption>4 reached, 4 ≥ 3: pivot</figcaption></figure>
+<figure><div><b>x2</b><b>f</b></div><figcaption>2 reached, 2 &lt; 3: dropped</figcaption></figure>
+<figure><div><b>x3</b><b>g</b></div><figcaption>2 reached, 2 &lt; 3: dropped</figcaption></figure>
+</div>
+<p><strong>This never misses a needed pivot.</strong> Case 2B always produces a tree of at least k vertices. It may keep an extra one: a large tree whose vertices are all finished. That costs a little time but is never wrong.</p>
+<p><strong>There can't be many pivots.</strong> The trees don't overlap, and each pivot uses up at least k vertices of Ũ. So there are at most <strong>|Ũ|/k</strong> pivots. Here that limit is 9/3 = 3, and we got 1.</p>
+<p class="note">Two simplifications in this example. Every reached vertex gets its correct distance straight away, while in other graphs a vertex can hold a too-high value first and be corrected in a later round. Also, S can contain vertices whose own distance isn't correct yet; the argument then uses a vertex x on the path that is correct, and the algorithm's precondition guarantees there is one.</p>
+</div></section>
+
+<section class="band tint"><div class="wrap">
+<h2>Your turn</h2>
+<p>A new graph with S = {q, p, r, t}, k = 3 and B = 30. All four frontier distances are correct. |Ũ| = 11 and k|S| = 12, so this is Case 2. Click vertices to select them, then check.</p>
+<div class="ctl" role="group" aria-label="Task">
+<button type="button" id="ta" aria-pressed="true">1. Which are unfinished after 3 rounds?</button>
+<button type="button" id="tb" aria-pressed="false">2. Which are pivots?</button>
+</div>
+<div class="stage">
+<div><p class="note swipe">Swipe the graph sideways to see all of it.</p>
+<div class="scroll"><svg id="p" class="pick" viewBox="0 0 720 385" role="group" aria-label="Practice graph with selectable vertices"></svg></div></div>
+<div>
+<div class="say" id="pfb" aria-live="polite"></div>
+<div class="ctl"><button type="button" id="chk" class="main">Check</button><button type="button" id="ans">Show answer</button><button type="button" id="clr">Clear</button></div>
+</div>
+</div>
+</div></section>
+
+<section class="band"><div class="wrap">
+<h2>Three quick questions</h2>
+<form id="quiz"></form>
+</div></section>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const list=a=>a.length<2?a.join(''):a.slice(0,-1).join(', ')+' and '+a[a.length-1];
+const G1={B:20,S:{x1:10,x2:11,x3:12},src:[40,165],box:[128,14,84,312],
+ pos:{x1:[170,65],x2:[170,165],x3:[170,265],a:[290,65],b:[410,65],c:[530,65],e:[650,65],f:[290,165],g:[290,265]},
+ E:[['x1','a',1],['a','b',2],['b','c',1],['c','e',2],['x2','f',3],['x3','g',3]]};
+const G2={B:30,S:{q:5,p:7,r:8,t:9},src:[40,190],box:[128,8,84,370],
+ pos:{q:[170,55],p:[170,145],r:[170,240],t:[170,325],q1:[290,55],q2:[410,55],q3:[530,55],q4:[650,55],p1:[290,130],p2:[290,200],r1:[290,275]},
+ E:[['q','q1',2],['q1','q2',3],['q2','q3',1],['q3','q4',4],['p','p1',3],['p','p2',5],['r','r1',6]]};
+
+// k rounds of bounded relaxation from the whole set S, as in FindPivots
+function relax(G,k){
+  const S=Object.keys(G.S),dist={...G.S},par={},rounds=[];let last=S,early=false;
+  for(let i=1;i<=k;i++){
+    const from={...dist},hot=[],chg=new Set();
+    for(const [u,v,w] of G.E) if(last.includes(u)&&from[u]+w<G.B&&from[u]+w<(dist[v]??Infinity)){dist[v]=from[u]+w;par[v]=u;hot.push(u+v);chg.add(v)}
+    last=[...chg];rounds.push({dist:{...dist},hot,chg:last,W:Object.keys(dist).length});
+    if(Object.keys(dist).length>k*S.length){early=true;break}
+  }
+  return {S,dist,par,rounds,early};
+}
+function solve(G,k){
+  const r=relax(G,k),full={...G.S};
+  for(let i=0;i<G.E.length;i++)for(const [u,v,w] of G.E)if(full[u]+w<(full[v]??Infinity)&&full[u]+w<G.B)full[v]=full[u]+w;
+  const root=v=>r.par[v]?root(r.par[v]):v,trees={},hops=v=>{const e=G.E.find(e=>e[1]===v&&full[e[0]]+e[2]===full[v]);return e?1+hops(e[0]):0};
+  r.S.forEach(x=>trees[x]=[]);Object.keys(r.dist).forEach(v=>trees[root(v)].push(v));
+  const U=Object.keys(full);
+  return {...r,full,U,trees,hops,unf:U.filter(v=>r.dist[v]!==full[v]),fin:U.filter(v=>r.dist[v]===full[v]),piv:r.S.filter(x=>trees[x].length>=k)};
+}
+function draw(svg,G,o){
+  const has=(a,v)=>(a||[]).includes(v),R=21,[bx,by,bw,bh]=G.box,id=svg.id;
+  let h=`<defs><marker id="m${id}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L10 5L0 10z" fill="var(--mute)"/></marker></defs>
+  <rect class="box" x="${bx}" y="${by}" width="${bw}" height="${bh}" rx="14"/><text class="boxt" x="${bx-16}" y="${by+16}">S</text>`;
+  const seg=(p,q)=>{const dx=q[0]-p[0],dy=q[1]-p[1],l=Math.hypot(dx,dy),a=R+2,b=R+5;return[p[0]+dx*a/l,p[1]+dy*a/l,q[0]-dx*b/l,q[1]-dy*b/l]};
+  const line=(p,q,c)=>{const s=seg(p,q);return`<path class="e ${c}" d="M${s[0]} ${s[1]}L${s[2]} ${s[3]}" marker-end="url(#m${id})"/>`};
+  for(const x in G.S)h+=line(G.src,G.pos[x],'src');
+  h+=`<g class="v"><circle cx="${G.src[0]}" cy="${G.src[1]}" r="${R}"/><text class="n" x="${G.src[0]}" y="${G.src[1]+5}">s</text><text class="small" x="${G.src[0]}" y="${G.src[1]+40}">source</text></g>`;
+  for(const [u,v,w] of G.E){const p=G.pos[u],q=G.pos[v];h+=line(p,q,has(o.hot,u+v)?'hot':has(o.tree,u+v)?'tree':'')+`<text class="w" x="${(p[0]+q[0])/2}" y="${(p[1]+q[1])/2-9}">${w}</text>`}
+  for(const v in G.pos){const [x,y]=G.pos[v],c=has(o.piv,v)?'piv':has(o.unf,v)?'unf':has(o.chg,v)?'chg':has(o.fin,v)?'fin':'';
+    const t=o.tag?.[v]||'',d=o.dist[v];
+    h+=`<g class="v ${c}${has(o.off,v)?' off':''}${has(o.sel,v)?' sel':''}" data-v="${v}"${o.pick?` role="button" tabindex="0" aria-pressed="${has(o.sel,v)}" aria-label="vertex ${v}"`:''}><circle cx="${x}" cy="${y}" r="${R}"/><text class="n" x="${x}" y="${y+5}">${v}</text><text class="d" x="${x}" y="${y+38}">${d??(o.pick?'':'∞')}</text>${t?`<text class="tag" x="${x}" y="${y-28}">${t}</text>`:''}</g>`}
+  svg.innerHTML=h;
+}
+
+// ---------- walkthrough ----------
+let k=3,at=0,fr=[];
+function frames(){
+  const r=solve(G1,k),n=r.U.length,lim=k*r.S.length,c2=n<=lim,F=[],tree=Object.entries(r.par).map(([v,u])=>u+v);
+  F.push({b:'Start',t:c2?'This is Case 2':'This is Case 1',
+    s:`<p>|Ũ| = ${n} and k|S| = ${k} · ${r.S.length} = ${lim}.</p><p>${c2?`${n} ≤ ${lim}, so S is too big for the work that remains and we must shrink it. We relax from x1, x2 and x3 together, not from s.`:`${n} > ${lim}, so S is already small compared with Ũ. The algorithm doesn't know |Ũ| yet, so it starts relaxing anyway and finds out on the way.`}</p>`,
+    o:{dist:G1.S,fin:r.S}});
+  r.rounds.forEach((q,i)=>{
+    const stop=r.early&&i===r.rounds.length-1;
+    F.push({b:'Round '+(i+1),t:`Round ${i+1} of ${k}`,
+      s:(q.chg.length?`<p>${list(q.chg)} ${q.chg.length>1?'get their distances':'gets its distance'}: ${q.chg.map(v=>v+' = '+q.dist[v]).join(', ')}. Correct distances have now moved ${i+1} edge${i?'s':''} away from S.</p>`:`<p>No distance changes. Everything is already correct.</p>`)
+       +(stop?`<p><strong>Stop early.</strong> ${q.W} vertices have been reached, more than k|S| = ${lim}. So this is Case 1, and all of S is kept as the pivots.</p>`:i+1===k?`<p>That was the last round. We stop here even if vertices remain.</p>`:''),
+      o:{dist:q.dist,hot:q.hot,chg:q.chg,fin:Object.keys(q.dist),piv:stop?r.S:[]}});
+  });
+  if(r.early)return F;
+  const tag={};r.unf.forEach(v=>tag[v]='2B');r.fin.filter(v=>!(v in G1.S)).forEach(v=>tag[v]='2A');
+  F.push({b:'Split',t:'Two kinds of vertex',s:`<p><strong>Case 2A, finished:</strong> ${list(r.fin.filter(v=>!(v in G1.S)))}. Each is at most ${k} edges from its x.</p><p><strong>Case 2B, unfinished:</strong> ${r.unf.length?`${list(r.unf)}, ${r.hops(r.unf[0])} edges from x1. ${k} rounds could not reach that far.`:`none. ${k} rounds were enough for every vertex.`}</p>`,o:{dist:r.dist,fin:r.fin,unf:r.unf,tag}});
+  const st={};r.S.forEach(x=>st[x]='size '+r.trees[x].length);
+  F.push({b:'Measure',t:'Count each tree',s:`<p>Follow the edges that set the distances. Each x in S is the root of its own tree:</p><p>${r.S.map(x=>`<strong>${x}</strong>: ${r.trees[x].join(', ')} = ${r.trees[x].length} ${r.trees[x].length>=k?'≥':'&lt;'} ${k}`).join('<br>')}</p>`,o:{dist:r.dist,fin:r.fin,unf:r.unf,tree,tag:st}});
+  const drop=r.S.filter(x=>!r.piv.includes(x)),pt={};r.piv.forEach(x=>pt[x]='pivot');
+  F.push({b:'Keep pivots',t:r.piv.length?`Pivots: {${r.piv.join(', ')}}`:'No pivots needed',
+    s:(r.piv.length?`<p>Only ${list(r.piv)} has a tree of at least ${k} vertices. The frontier shrinks from ${r.S.length} to ${r.piv.length}. The guarantee was at most |Ũ|/k = ${n}/${k}, so ${Math.floor(n/k)}.</p>`:`<p>No tree has ${k} vertices. Every vertex is already finished, so nothing is left for the recursion.</p>`)
+     +(r.piv.length?`<p>${list(drop)} can be dropped: everything that depends on them is finished.</p>`:'')
+     +(r.piv.length&&!r.unf.length?`<p>x1's tree is finished too, but the algorithm only measures size, so it keeps x1. That is harmless.</p>`:''),
+    o:{dist:r.dist,fin:r.fin,unf:r.unf,piv:r.piv,tag:pt,tree,off:drop.flatMap(x=>r.trees[x])}});
+  if(r.unf.length)F.push({b:'Recurse',t:'The recursion finishes the rest',s:`<p>The recursion starts from the pivot x1 alone. It reaches ${list(r.unf)} and gives it distance ${r.full[r.unf[0]]}.</p><p>All ${n} vertices of Ũ are now solved, and the recursion had to start from only ${r.piv.length} vertex instead of ${r.S.length}.</p>`,o:{dist:r.full,fin:r.U,chg:[],hot:['ce'],piv:r.piv,tag:pt}});
+  return F;
+}
+function show(){
+  const f=fr[at];
+  $('steps').innerHTML=fr.map((x,i)=>`<button type="button" data-i="${i}"${i===at?' aria-current="step"':''}>${x.b}</button>`).join('');
+  $('say').innerHTML=`<h3>${f.t}</h3>${f.s}`;draw($('g'),G1,f.o);
+  $('prev').disabled=at===0;$('next').disabled=at===fr.length-1;
+}
+$('steps').onclick=e=>{const b=e.target.closest('button');if(b){at=+b.dataset.i;show();$('steps').children[at].focus()}};
+$('prev').onclick=()=>{at--;show()};$('next').onclick=()=>{at++;show()};
+$('k').oninput=e=>{k=+e.target.value;$('ok').value=k;fr=frames();at=0;show()};
+
+// ---------- 2A / 2B chain ----------
+function chain(){
+  const h=+$('h').value,c=+$('k2').value,far=h>c;$('oh').value=h;$('ok2').value=c;
+  let g='';
+  for(let i=0;i<h;i++)g+=`<path class="e ${i<c?'hot':''}" d="M${50+i*94+22} 60H${50+(i+1)*94-22}"/><text class="${i<c?'n':'small'}" x="${50+i*94+47}" y="48" style="font-size:13px">${i<c?'r'+(i+1):''}</text>`;
+  for(let i=0;i<=h;i++){const X=50+i*94;g+=`<g class="v ${i<=c?'fin':'unf'}"><circle cx="${X}" cy="60" r="21"/><text class="n" x="${X}" y="65">${i===0?'x':i===h?'v':''}</text><text class="small" x="${X}" y="102">${i===0?'in S':i<=c?'finished':'unfinished'}</text></g>`}
+  $('chain').innerHTML=g;
+  $('verdict').innerHTML=far?`<h3>Case 2B: v is unfinished</h3><p>v is ${h} edges away, but ${c} round${c>1?'s':''} reach${c>1?'':'es'} only ${c}. The tree under x already holds x and ${c} finished ${c>1?'vertices':'vertex'}: ${c+1} in total, which is at least k = ${c}. So <strong>x is a pivot</strong>.</p>`
+   :`<h3>Case 2A: v is finished</h3><p>v is ${h} edge${h>1?'s':''} away, and ${c} round${c>1?'s':''} reach${c>1?'':'es'} that far. v is done. `+(h+1>=c?`The tree under x has ${h+1} vertices, which is at least k = ${c}, so x is still kept as a harmless extra pivot.</p>`:`The tree under x has only ${h+1} vertices, fewer than k = ${c}, so x is dropped.</p>`);
+  $('ca').classList.toggle('on',!far);$('cb').classList.toggle('on',far);
+}
+$('h').oninput=$('k2').oninput=chain;
+
+// ---------- practice ----------
+const P=solve(G2,3);let task='unf',sel=[];
+const ask={unf:'<h3>Find the unfinished vertices</h3><p>Count edges from each frontier vertex. Three rounds reach three edges.</p>',piv:'<h3>Find the pivots</h3><p>Count the vertices each frontier vertex reaches in three rounds, including itself.</p>'};
+function prac(o={}){draw($('p'),G2,{dist:G2.S,pick:true,sel,...o})}
+function setTask(t){task=t;sel=[];$('ta').setAttribute('aria-pressed',t==='unf');$('tb').setAttribute('aria-pressed',t==='piv');$('pfb').innerHTML=ask[t];prac()}
+function why(v){
+  if(task==='unf')return P.unf.includes(v)?`${v} is ${P.hops(v)} edges from q, beyond 3 rounds. It is Case 2B.`:v in G2.S?`${v} is in S, so its distance was correct from the start.`:`${v} is only ${P.hops(v)} edge${P.hops(v)>1?'s':''} from S, so it is finished. It is Case 2A.`;
+  if(!(v in G2.S))return `${v} is not in S. Pivots are always chosen from the set S.`;
+  const T=P.trees[v];return `${v}'s tree is ${T.join(', ')}: ${T.length} ${T.length>=3?'≥':'<'} 3, so it is ${T.length>=3?'':'not '}a pivot.`.replace('<','&lt;');
+}
+function toggle(v){sel=sel.includes(v)?sel.filter(x=>x!==v):[...sel,v];prac();$('p').querySelector(`[data-v="${v}"]`).focus({preventScroll:true})}
+$('p').onclick=e=>{const g=e.target.closest('[data-v]');if(g)toggle(g.dataset.v)};
+$('p').onkeydown=e=>{const g=e.target.closest('[data-v]');if(g&&(e.key==='Enter'||e.key===' ')){e.preventDefault();toggle(g.dataset.v)}};
+$('ta').onclick=()=>setTask('unf');$('tb').onclick=()=>setTask('piv');$('clr').onclick=()=>setTask(task);
+const extra=()=>task==='piv'?'<p>p is worth a second look. All of its vertices are finished, but its tree has 3 vertices, so the size test keeps it. q is the pivot that q4 really needs.</p>':'';
+$('chk').onclick=()=>{
+  const A=P[task],bad=sel.filter(v=>!A.includes(v)),miss=A.filter(v=>!sel.includes(v));
+  $('pfb').innerHTML=!sel.length?'<h3>Nothing selected yet</h3><p>Click a vertex in the graph first.</p>'
+   :!bad.length&&!miss.length?`<h3>Correct</h3>${A.map(v=>`<p>${why(v)}</p>`).join('')}${extra()}`
+   :`<h3>Not yet</h3>${bad.map(v=>`<p>${why(v)}</p>`).join('')}${miss.length?`<p>${miss.length} ${miss.length>1?'vertices are':'vertex is'} still missing.</p>`:''}`;
+};
+$('ans').onclick=()=>{sel=[...P[task]];prac();$('pfb').innerHTML=`<h3>Answer: ${list(sel)}</h3>${sel.map(v=>`<p>${why(v)}</p>`).join('')}${extra()}`};
+
+// ---------- quiz ----------
+const Q=[
+ ['k = 3, and v is exactly 3 edges from a correct x. After the 3 rounds, v is…',['Finished','Unfinished'],0,'Each round moves correct distances one edge further, so round 3 reaches v. Exactly k edges still belongs to Case 2A.'],
+ ['v is still unfinished after k rounds. What does that tell you about its x?',['x can be dropped','x has a tree of at least k vertices','The distance of x is wrong'],1,'The path from x to v is longer than k edges, and the first k vertices after x already hang below it. That makes x a pivot.'],
+ ['A tree has at least k vertices, and all of them are finished. What does FindPivots do with its root?',['Drops it','Keeps it as a pivot'],1,'It can only measure the size of the tree. It has no way to know that everything in it is finished, so it keeps the root. That is safe.']];
+$('quiz').innerHTML=Q.map((q,i)=>`<fieldset><legend>${q[0]}</legend><div class="ctl">${q[1].map((a,j)=>`<button type="button" data-q="${i}" data-a="${j}" aria-pressed="false">${a}</button>`).join('')}</div><p class="fb" id="fb${i}" aria-live="polite"></p></fieldset>`).join('');
+$('quiz').onclick=e=>{const b=e.target.closest('button');if(!b)return;const q=Q[b.dataset.q];
+  b.parentNode.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));
+  $('fb'+b.dataset.q).innerHTML=+b.dataset.a===q[2]?`<strong>Correct.</strong> ${q[3]}`:'<strong>Not quite.</strong> Look at the two cases again and try another answer.'};
+
+fr=frames();show();chain();setTask('unf');
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bellman–Ford hop cost</title>
+<meta name="claude:search" content="A step-by-step interactive tutorial on why Bellman–Ford's cost depends on the number of hops in shortest paths. You step through rounds on a small graph, watch wrong distances spread and get corrected, and compare edge scans with Dijkstra's. Includes a slider that lengthens the path and a note on how BMSSP's FindPivots uses only k rounds.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@700&family=Red+Hat+Text:wght@400;500;700&display=swap">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#070f26);--ink:light-dark(#0b1f4b,#e8ecf7);--mute:light-dark(#56627f,#9aa6c4);
+--band:light-dark(#0b1f4b,#0b1840);--line:light-dark(#d4d9e6,#26345c);--panel:light-dark(#ffffff,#0d1838);
+--bf:light-dark(#7432d6,#bb98ff);--bff:light-dark(#f4edff,#1f1647);
+--dj:light-dark(#2457c5,#7ea6ff);--djf:light-dark(#edf2ff,#122150);
+--acc:light-dark(#e0115f,#ff5c95);--accf:light-dark(#fff0f5,#2d0f2a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.6 "Red Hat Text",system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(28px,4vw,56px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.wrap{max-width:1180px;margin:0 auto}
+header{background:var(--band);color:#fff}
+header p{max-width:68ch;color:#d9e0f2;margin:.7em 0 0}
+h1,h2,h3{font-family:"Red Hat Display",system-ui,sans-serif;font-weight:700;line-height:1.08;margin:0}
+h1{font-size:clamp(32px,5vw,48px)}
+h2{font-size:clamp(24px,3vw,32px);margin-bottom:.5em}
+h3{font-size:19px;margin-bottom:.3em}
+p{max-width:70ch}
+.scroll{overflow-x:auto}
+svg text{fill:var(--ink);font:14px "Red Hat Text",system-ui,sans-serif}
+#g{display:block;width:100%;min-width:560px;height:auto}
+.e{stroke:var(--line);stroke-width:2;fill:none}
+.e.hot{stroke:var(--bf);stroke-width:3.5}
+.w{fill:var(--mute);font-size:13px}
+.w.hot{fill:var(--bf);font-weight:700}
+.v circle{fill:var(--panel);stroke:var(--ink);stroke-width:2}
+.v.chg circle{stroke:var(--bf);stroke-width:4;fill:var(--bff)}
+.v.fin circle{fill:var(--ink)}
+.v.fin .n{fill:var(--bg)}
+.n{font-weight:700;text-anchor:middle}
+.d{text-anchor:middle;font-weight:700;font-size:15px}
+.d.bad{fill:var(--acc)}
+.d.ok{fill:var(--ink)}
+marker path{fill:var(--mute)}
+.stage{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:32px;align-items:start}
+@media(max-width:860px){.stage{grid-template-columns:minmax(0,1fr)}}
+.ctl{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
+button{font:500 16px "Red Hat Text",system-ui,sans-serif;min-height:44px;padding:0 18px;border-radius:8px;border:1.5px solid var(--ink);background:var(--panel);color:var(--ink);cursor:pointer}
+button.main{background:var(--bf);border-color:var(--bf);color:#fff}
+button:disabled{opacity:.4;cursor:default}
+button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.say{background:var(--bff);border-left:4px solid var(--bf);padding:14px 18px;border-radius:0 8px 8px 0;min-height:7.5em}
+.say b{color:var(--bf)}
+.nums{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:16px}
+.nums div{border-top:3px solid var(--line);padding-top:6px}
+.nums strong{display:block;font:700 30px/1.1 "Red Hat Display",system-ui,sans-serif}
+.nums .bfn{border-color:var(--bf)}.nums .bfn strong{color:var(--bf)}
+.nums .djn{border-color:var(--dj)}.nums .djn strong{color:var(--dj)}
+.nums span{font-size:14px;color:var(--mute)}
+table{border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:15px;margin-top:8px}
+th,td{padding:5px 9px;text-align:center;border-bottom:1px solid var(--line)}
+th{color:var(--mute);font-weight:500}
+td.v0{text-align:left;font-weight:700}
+td.chg{background:var(--bff);color:var(--bf);font-weight:700}
+td.bad{color:var(--acc)}
+td.fut{color:transparent}
+td.cur{outline:2px solid var(--bf);outline-offset:-2px}
+.key{display:flex;flex-wrap:wrap;gap:18px;font-size:14px;color:var(--mute);margin-top:10px}
+.key i{display:inline-block;width:14px;height:14px;border-radius:50%;vertical-align:-2px;margin-right:6px;border:2px solid var(--ink)}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:28px 40px}
+.cols article{border-top:3px solid var(--line);padding-top:12px}
+.cols .b{border-color:var(--bf)}.cols .d{border-color:var(--dj)}.cols .r{border-color:var(--acc)}
+.rule{font:700 clamp(20px,2.6vw,26px)/1.3 "Red Hat Display",system-ui,sans-serif;max-width:46ch;margin:0 0 18px}
+.rule em{font-style:normal;color:var(--acc)}
+label{display:flex;justify-content:space-between;font-weight:500;max-width:520px}
+label output{color:var(--acc)}
+input[type=range]{width:100%;max-width:520px;height:44px;accent-color:var(--bf)}
+.bars{display:grid;gap:10px;max-width:760px;margin-top:10px}
+.row{display:grid;grid-template-columns:minmax(0,12em) minmax(0,1fr) 3.5em;gap:10px;align-items:center;font-size:15px}
+.tr{background:var(--line);height:22px;border-radius:4px;overflow:hidden}
+.fl{display:block;height:100%;border-radius:4px;transition:width .2s}
+.row .n2{text-align:right;font-weight:700;font-variant-numeric:tabular-nums}
+@media(prefers-reduced-motion:reduce){.fl{transition:none}}
+.note{color:var(--mute);font-size:15px}
+</style>
+</head>
+<body>
+<header class="band"><div class="wrap">
+<h1>Bellman–Ford pays for hops</h1>
+<p>A "hop" is one edge on a path. Each Bellman–Ford round can push a correct distance only one edge further. So a vertex whose shortest path has h edges can't be right before round h. Until then it holds a wrong value, passes that value on to its neighbours, and everything downstream must be corrected again later. That repeated work is the hop cost.</p>
+</div></header>
+
+<section class="band"><div class="wrap">
+<h2>Step through the rounds</h2>
+<p>From s there is a cheap path s → a1 → a2 → a3 → x with 4 hops, and three dearer shortcuts to x with fewer hops. x then leads on to y, z and w. Each round uses only the values from the round before. It relaxes the out-edges of every vertex whose value changed in the last round.</p>
+<div class="stage">
+<div>
+<div class="scroll"><svg id="g" viewBox="0 0 760 330" role="img" aria-label="Demo graph: s connects to x directly and through a chain a1, a2, a3; x continues to y, z, w. The current round's relaxed edges and tentative distances are highlighted."></svg></div>
+<div class="key"><span><i style="background:var(--ink)"></i>final</span><span><i style="background:var(--bff);border-color:var(--bf)"></i>changed this round</span><span style="color:var(--acc)">red number = still too high</span></div>
+</div>
+<div>
+<div class="ctl">
+<button type="button" id="prev">Previous</button>
+<button type="button" id="next" class="main">Next round</button>
+<button type="button" id="reset">Reset</button>
+</div>
+<div class="say" id="say" aria-live="polite"></div>
+<div class="nums">
+<div><strong id="rnd">0</strong><span>round</span></div>
+<div class="bfn"><strong id="scan">0</strong><span>edges scanned by Bellman–Ford</span></div>
+<div class="djn"><strong>10</strong><span>edges Dijkstra scans, each once</span></div>
+</div>
+</div>
+</div>
+<h3 style="margin-top:28px">Every value, round by round</h3>
+<div class="scroll"><table id="tbl"></table></div>
+<p class="note">Read a row left to right to follow one vertex's values. x gets four values (12, 10, 8, 6) and holds each for one round. Every time x changes, y, z and w are relaxed again from the new, still wrong, value. Reading down a column shows one round's wave.</p>
+</div></section>
+
+<section class="band" style="background:var(--bff)"><div class="wrap">
+<h2>Where the cost comes from</h2>
+<p class="rule">Rounds needed = the most hops on any shortest path. Each round rescans the edges of every vertex that changed. In the worst case paths have n−1 hops and every vertex changes every round: <em>O(n·m)</em>.</p>
+<p>Make the cheap path longer. The graph keeps the same shape: a chain of h edges of weight 1 to x, a dearer shortcut from every chain vertex, then x → y → z → w. Each extra hop adds a round, and the tail gets rescanned once more each time x improves.</p>
+<label for="h">hops on the cheap path to x <output id="oh">3</output></label>
+<input type="range" id="h" min="1" max="20" step="1" value="3">
+<div class="bars" id="bars"></div>
+<p class="note" id="hnote"></p>
+</div></section>
+
+<section class="band"><div class="wrap">
+<h2>Dijkstra pays for order instead</h2>
+<div class="cols">
+<article class="d"><h3>Dijkstra waits until a value is final</h3><p>Dijkstra doesn't touch x's out-edges until x is the closest unsettled vertex. By then x = 6 is already final, so x → y is relaxed once. A path with 4 hops costs it nothing extra. Its price is the heap: about log n per pop, to know which vertex is closest.</p></article>
+<article class="b"><h3>Bellman–Ford spreads values before they are final</h3><p>Bellman–Ford keeps no order, so it can't tell which values are final yet. Every value it has spreads at once, wrong ones included. Each later correction has to travel the same edges again. No heap, but more passes.</p></article>
+<article class="r"><h3>BMSSP keeps only the cheap rounds</h3><p>FindPivots runs just k rounds from the frontier S. Any vertex fewer than k hops below S is final for at most k scans each. Anything deeper hangs below a source whose tree has at least k vertices, a pivot, and is left to the recursion. Stop the demo after round 2: s, a1 and a2 are final, while x, y, z and w are still wrong. They all hang below s, so s would be a pivot.</p></article>
+</div>
+<p class="note" style="margin-top:24px">Textbook Bellman–Ford updates values in place, and a lucky edge order can let it finish sooner. The rounds here use only last round's values, so "right by round h" holds exactly. The hop bound is the worst case either way.</p>
+</div></section>
+
+<script>
+{
+// Graph family: s → a1 → … → ah (weight 1), shortcut from s and every a_i to x
+// (dearer the fewer hops it saves), then x → y → z → w (weight 2).
+const family = (h) => {
+  const names = ["s", ...Array.from({ length: h }, (_, i) => `a${i + 1}`), "x", "y", "z", "w"];
+  const id = Object.fromEntries(names.map((n, i) => [n, i]));
+  const edges = [];
+  for (let i = 0; i < h; i++) edges.push([i, i + 1, 1]);
+  for (let i = 0; i <= h; i++) edges.push([i, id.x, 3 * (h - i) + 3]);
+  edges.push([id.x, id.y, 2], [id.y, id.z, 2], [id.z, id.w, 2]);
+  return { names, edges };
+};
+
+// Synchronous rounds: relax from the vertices that changed last round, using last round's values.
+const bellmanFord = ({ names, edges }) => {
+  const out = names.map(() => []);
+  edges.forEach((e, i) => out[e[0]].push(i));
+  let dist = names.map((_, i) => (i === 0 ? 0 : Infinity));
+  let active = [0];
+  const rounds = [{ dist, changed: [0], relaxed: [], scans: 0 }];
+  while (active.length) {
+    const next = dist.slice(), relaxed = [];
+    let scans = 0;
+    for (const u of active) for (const ei of out[u]) {
+      scans++;
+      relaxed.push(ei);
+      const [, v, w] = edges[ei];
+      if (dist[u] + w < next[v]) next[v] = dist[u] + w;
+    }
+    const changed = names.map((_, v) => v).filter((v) => next[v] < dist[v]);
+    rounds.push({ dist: next, changed, relaxed, scans });
+    dist = next;
+    active = changed;
+  }
+  return rounds;
+};
+
+const $ = (id) => document.getElementById(id);
+const demo = family(3);
+const runs = bellmanFord(demo);
+const finalDist = runs.at(-1).dist;
+const pos = { s: [50, 170], a1: [200, 60], a2: [350, 60], a3: [500, 60], x: [350, 250], y: [480, 250], z: [600, 250], w: [715, 250] };
+const say = [
+  "Round 0: only s is known, at distance 0. Everything else is ∞.",
+  "Round 1 relaxes s's two edges. a1 = 1 is right. x = 12 comes from the one-hop shortcut and is too high, but nothing in this round can know that.",
+  "Round 2 relaxes from a1 and x, the two vertices that changed. x improves to 10 through a1. But x's old value 12 has already been pushed on: y = 14, which is <b>wrong because x was wrong</b>.",
+  "Round 3: x improves again, to 8, through a2. y is corrected to 12 from x's previous value, and z = 16 is new and also too high. The wrong values keep travelling along the tail.",
+  "Round 4: x = 6 through a3, final after 4 hops, exactly as many as its shortest path has. y, z and w are still one step behind each.",
+  "Round 5: y = 8 is final (5 hops). z and w are corrected again.",
+  "Round 6: z = 10 is final (6 hops).",
+  "Round 7: w = 12 is final (7 hops), so the longest shortest path decides the number of rounds.",
+  `Round 8 rescans w's edges (it has none) and nothing changes, so the run stops. Bellman–Ford scanned <b>${runs.reduce((s, r) => s + r.scans, 0)} edges</b>; Dijkstra scans each of the 10 edges once. x→y, y→z and z→w were each scanned 4 times, once for every value their start vertex held.`,
+];
+
+let r = 0;
+const draw = () => {
+  const cur = runs[r];
+  const hot = new Set(cur.relaxed);
+  const svg = [`<defs><marker id="ah" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z"/></marker></defs>`];
+  demo.edges.forEach(([u, v, w], i) => {
+    const [x1, y1] = pos[demo.names[u]], [x2, y2] = pos[demo.names[v]];
+    const len = Math.hypot(x2 - x1, y2 - y1), ux = (x2 - x1) / len, uy = (y2 - y1) / len;
+    const sx = x1 + ux * 24, sy = y1 + uy * 24, ex = x2 - ux * 26, ey = y2 - uy * 26;
+    const mx = (sx + ex) / 2 - uy * 12, my = (sy + ey) / 2 + ux * 12;
+    const cls = hot.has(i) ? " hot" : "";
+    svg.push(`<line class="e${cls}" x1="${sx}" y1="${sy}" x2="${ex}" y2="${ey}" marker-end="url(#ah)"/>`);
+    svg.push(`<text class="w${cls}" x="${mx}" y="${my + 4}" text-anchor="middle">${w}</text>`);
+  });
+  demo.names.forEach((n, v) => {
+    const [x, y] = pos[n];
+    const d = cur.dist[v];
+    const fin = d === finalDist[v];
+    const chg = r > 0 && cur.changed.includes(v);
+    const below = y > 200 ? 46 : -34;
+    svg.push(`<g class="v${chg ? " chg" : ""}${fin ? " fin" : ""}"><circle cx="${x}" cy="${y}" r="22"/><text class="n" x="${x}" y="${y + 5}">${n}</text>` +
+      `<text class="d ${d === Infinity ? "" : fin ? "ok" : "bad"}" x="${x}" y="${y + below}">${d === Infinity ? "∞" : d}</text></g>`);
+  });
+  $("g").innerHTML = svg.join("");
+  $("say").innerHTML = say[r] ?? "";
+  $("rnd").textContent = r;
+  $("scan").textContent = runs.slice(0, r + 1).reduce((s, x) => s + x.scans, 0);
+  $("prev").disabled = r === 0;
+  $("next").disabled = r === runs.length - 1;
+
+  const head = `<tr><th>vertex</th>${runs.map((_, i) => `<th>${i === 0 ? "start" : "r" + i}</th>`).join("")}<th>hops</th></tr>`;
+  const hops = [0, 1, 2, 3, 4, 5, 6, 7];
+  const body = demo.names.map((n, v) => `<tr><td class="v0">${n}</td>${runs.map((run, i) => {
+    const d = run.dist[v];
+    const cls = [i > r ? "fut" : "", i > 0 && run.changed.includes(v) ? "chg" : "", d !== finalDist[v] && d !== Infinity ? "bad" : "", i === r ? "cur" : ""].filter(Boolean).join(" ");
+    return `<td class="${cls}">${d === Infinity ? "∞" : d}</td>`;
+  }).join("")}<td>${hops[v]}</td></tr>`).join("");
+  $("tbl").innerHTML = head + body;
+};
+$("next").addEventListener("click", () => { if (r < runs.length - 1) { r++; draw(); } });
+$("prev").addEventListener("click", () => { if (r > 0) { r--; draw(); } });
+$("reset").addEventListener("click", () => { r = 0; draw(); });
+document.addEventListener("keydown", (e) => {
+  if (e.target.tagName === "INPUT") return;
+  if (e.key === "ArrowRight") $("next").click();
+  if (e.key === "ArrowLeft") $("prev").click();
+});
+draw();
+
+// Longer paths.
+const barsFor = () => {
+  const h = +$("h").value;
+  const g = family(h);
+  const run = bellmanFord(g);
+  const scans = run.reduce((s, x) => s + x.scans, 0);
+  const m = g.edges.length;
+  const rows = [
+    ["Bellman–Ford rounds", run.length - 1, "var(--bf)"],
+    ["Bellman–Ford edge scans", scans, "var(--bf)"],
+    ["Dijkstra edge scans", m, "var(--dj)"],
+  ];
+  const max = Math.max(...rows.map((x) => x[1]));
+  $("oh").textContent = h;
+  $("bars").innerHTML = rows.map(([name, v, c]) =>
+    `<div class="row"><span>${name}</span><span class="tr"><span class="fl" style="width:${(100 * v / max).toFixed(1)}%;background:${c}"></span></span><span class="n2">${v}</span></div>`).join("");
+  $("hnote").textContent = `${g.names.length} vertices, ${m} edges. x takes ${h + 1} different values, and each one is passed down the tail again. Bellman–Ford does ${(scans / m).toFixed(1)}× Dijkstra's edge scans, and the gap keeps growing with h.`;
+};
+$("h").addEventListener("input", barsFor);
+barsFor();
+}
+</script>
+</body>
+</html>
